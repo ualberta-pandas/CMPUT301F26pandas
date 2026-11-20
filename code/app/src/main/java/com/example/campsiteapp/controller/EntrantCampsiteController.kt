@@ -1,7 +1,10 @@
 package com.example.campsiteapp.controller
 
+
 import android.content.Context
 import android.content.Intent
+import android.os.Build
+import androidx.annotation.RequiresApi
 import com.example.campsiteapp.model.Lottery
 import com.example.campsiteapp.data.Reservation
 import com.example.campsiteapp.data.LotteryDatabase
@@ -10,6 +13,9 @@ import com.example.campsiteapp.view.AdminActivity
 
 import com.example.campsiteapp.view.CampsiteDetailsScreen
 import com.example.campsiteapp.view.CampsiteListScreen
+import com.example.campsiteapp.view.OwnerActivity
+import com.example.campsiteapp.view.EntrantHomeScreen
+import com.example.campsiteapp.view.ProfileActivity
 
 
 object EntrantCampsiteController {
@@ -90,17 +96,18 @@ object EntrantCampsiteController {
     }
 
     fun toggleProfileScreen(context: Context, deviceId: String = "") {
-        /*
         val intent = Intent(context, ProfileActivity::class.java)
-        intent.putExtra("deviceId", deviceId)
         context.startActivity(intent)
-
-         */
     }
 
     fun toggleOwnerScreen(context: Context) {
-        /*
+
         context.startActivity(Intent(context, OwnerActivity::class.java))
-         */
+
+    }
+
+    fun toggleMenuScreen(context: Context) {
+        val intent = Intent(context, EntrantHomeScreen::class.java)
+        context.startActivity(intent)
     }
 }

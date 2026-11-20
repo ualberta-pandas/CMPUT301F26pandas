@@ -42,10 +42,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.campsiteapp.model.Campsite
 import com.example.campsiteapp.ui.theme.CampsiteAppTheme
 
 import com.example.campsiteapp.model.Lottery
@@ -83,11 +81,10 @@ class CampsiteListScreen : ComponentActivity() {
                         },
 
                         lotteries = EntrantCampsiteController.getResultsBySearch(searchResult), // Know that campsites is based on the lottery database
-                        searchResult = searchResult,
                         openProfileScreen = { EntrantCampsiteController.toggleProfileScreen(this@CampsiteListScreen) },
                         openAdminScreen = { EntrantCampsiteController.toggleAdminScreen(this@CampsiteListScreen) },
-                        openOwnerScreen = { EntrantCampsiteController.toggleOwnerScreen(this@CampsiteListScreen) }
-
+                        openOwnerScreen = { EntrantCampsiteController.toggleOwnerScreen(this@CampsiteListScreen) },
+                        openMenuScreen = {EntrantCampsiteController.toggleMenuScreen(this@CampsiteListScreen)},
                     )
 
                 }
@@ -105,12 +102,12 @@ fun CampsiteListView(
     updateByUserSearch: (search: String) -> Unit,
     onLotteryClick: (String) -> Unit,
 
-    openProfileScreen: () -> Unit,
+    openProfileScreen: () -> Unit, // confirm if the user should be able to open their profile screen from here
     openOwnerScreen: () -> Unit,
     openAdminScreen: () -> Unit,
+    openMenuScreen: () -> Unit,
 
     lotteries: List<Lottery>,
-    searchResult: String
 ) {
     var entrantSearch by remember { mutableStateOf("") }
     var menuOpen by remember { mutableStateOf(false) }
@@ -144,7 +141,18 @@ fun CampsiteListView(
                     )
                     DropdownMenuItem(
                         text = { Text("Owner") },
-                        onClick = { menuOpen = false }
+                        onClick = {
+                            menuOpen = false
+                            openOwnerScreen()
+                        }
+                    )
+
+                    DropdownMenuItem(
+                        text = { Text("Main Menu") },
+                        onClick = {
+                            menuOpen = false
+                            openMenuScreen()
+                        }
                     )
                 }
             }
@@ -157,7 +165,7 @@ fun CampsiteListView(
                 keyboardActions = KeyboardActions(onSearch = { updateByUserSearch(entrantSearch) }),
                 textStyle = TextStyle(fontSize = 14.sp, color = Color.Black),
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .weight(1f)
                     .padding(horizontal = 16.dp)
                     .border(1.dp, Color.LightGray, pill)
                     .padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
@@ -177,53 +185,52 @@ fun CampsiteListView(
                     }
                 }
             )
+        }
 
-            Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
-            Row(
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+
+            Text(
+                text = "No Dates Filter",
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+                    .border(1.dp, Color.Black, pill)
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
+            )
 
-                Text(
-                    text = "No Dates Filter",
-                    modifier = Modifier
-                        .border(1.dp, Color.Black, pill)
-                        .padding(horizontal = 12.dp, vertical = 4.dp)
-                )
+            Spacer(modifier = Modifier.width(6.dp))
 
-                Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = "No Guest Filter",
+                modifier = Modifier
+                    .border(1.dp, Color.Black, pill)
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
+            )
 
-                Text(
-                    text = "No Guest Filter",
-                    modifier = Modifier
-                        .border(1.dp, Color.Black, pill)
-                        .padding(horizontal = 12.dp, vertical = 4.dp)
-                )
-
-
-            }
-
-            Spacer(modifier = Modifier.height(15.dp))
-
-            displayCampsitesAsCards(
-                Modifier, lotteries = lotteries, onLotteryClick,
-                getTextAttributes = { lottery ->
-                    val currSize = lottery.waitlistMax - lottery.waitlist.size
-                    if (currSize == 0) {
-                        Pair("Closed - No Space Left", Color(0xFFD9B8B8))
-                    } else if (currSize < 2) {
-                        Pair("Open - 2 Spaces remaining", Color(0xFFE6DDB0))
-                    } else {
-                        Pair("Open - Many Spots", Color(0xFFB5C7BE))
-                    }
-                })
-
-            Spacer(modifier = Modifier.height(12.dp))
 
         }
+
+        Spacer(modifier = Modifier.height(15.dp))
+
+        displayCampsitesAsCards(
+            Modifier, lotteries = lotteries, onLotteryClick,
+            getTextAttributes = { lottery ->
+                val currSize = lottery.waitlistMax - lottery.waitlist.size
+                if (currSize == 0) {
+                    Pair("Closed - No Space Left", Color(0xFFD9B8B8))
+                } else if (currSize < 2) {
+                    Pair("Open - 2 Spaces remaining", Color(0xFFE6DDB0))
+                } else {
+                    Pair("Open - Many Spots", Color(0xFFB5C7BE))
+                }
+            })
+
+        Spacer(modifier = Modifier.height(12.dp))
     }
 }
 
