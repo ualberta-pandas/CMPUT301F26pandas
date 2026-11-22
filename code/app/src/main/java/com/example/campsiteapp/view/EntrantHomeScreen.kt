@@ -59,6 +59,7 @@ import com.example.campsiteapp.model.Campsite
 import com.example.campsiteapp.data.DeviceIDs
 import com.example.campsiteapp.model.Lottery
 import com.example.campsiteapp.ui.theme.CampsiteAppTheme
+import java.time.LocalDate
 
 private val pill = RoundedCornerShape(50)
 
@@ -105,6 +106,7 @@ fun EntrantHomeScreenView(
 ) {
     var entrantSearch by remember { mutableStateOf("") }
     var menuOpen by remember { mutableStateOf(false) }
+    val context = LocalContext.current
 
     Column(
         modifier = modifier.fillMaxSize()
@@ -265,11 +267,13 @@ fun EntrantHomeScreenView(
             lotteries = lotteries,
             onClickEvent = {},
             getTextAttributes = { lottery ->
-                if (lottery.winner == deviceId) {
+                if (deviceId in lottery.winners) {
                     Pair("Campsite won - respond before ${lottery.bookingEndDate}", Color(0xFFE6DDB0))
-                } else {
+                } else if (lottery.lotteryEndDate <= LocalDate.now().toString()) {
                     Pair("Entered in lottery", Color(0xFFD9D9D9))
-                }
+                } else {
+                Pair("Entered in lottery", Color(0xFFD9D9D9))
+                 }
             }
         )
 
@@ -284,7 +288,7 @@ fun EntrantHomeScreenView(
                 text = "See past reservations",
                 modifier = Modifier
                     .border(1.dp, Color.Black, pill)
-                    .clickable { }
+                    .clickable { context.startActivity(Intent(context, PastReservationsScreen::class.java)) }
                     .padding(horizontal = 12.dp, vertical = 4.dp)
             )
 
