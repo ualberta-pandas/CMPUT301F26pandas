@@ -567,7 +567,7 @@ fun DisplayCampsitesAsCards(modifier: Modifier = Modifier,
                         .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp)
                 ){
                     Text(text = campsite.name, fontSize = 18.sp)
-                    Text(text = campsite.address, fontSize = 12.sp, color = Color.Gray)
+                    Text(text = campsite.location, fontSize = 12.sp, color = Color.Gray)
 
                     val averageRating = if(campsite.ratingCount>0){
                         "%.1f".format(campsite.ratingSum.toDouble()/campsite.ratingCount)

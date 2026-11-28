@@ -1,21 +1,27 @@
 package com.example.campsiteapp.controller
 
+import android.util.Log
 import com.example.campsiteapp.model.Reservation
 import com.example.campsiteapp.model.ReservationDatabase
+import com.example.campsiteapp.model.ReservationStatus
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 class OwnerReservationsController {
 
-    private val reservationDB by lazy { ReservationDatabase() }
+    private val reservationDB = ReservationDatabase()
     private val reservations: List<Reservation> get() = reservationDB.reservations
 
 
     fun getReservationsById(deviceId: String): List<Reservation> {
+
+        Log.d("CHECK", "all=${reservations.size} device=[$deviceId]")
+
         val newReservations = mutableListOf<Reservation>()
 
         for (reservation in reservations) {
-            if (reservation.campsite.ownerId == deviceId && reservation.status.displayText=="Accepted") {
+            Log.d("CHECK", "owner=[${reservation.campsite.ownerId}] status=${reservation.status}")
+            if (reservation.campsite.ownerId == deviceId && reservation.status == ReservationStatus.ACCEPTED) {
 
                 newReservations.add(reservation)
             }
@@ -24,17 +30,24 @@ class OwnerReservationsController {
     }
 
     fun getPastReservationsById(deviceId: String): List<Reservation> {
+        val fmt = DateTimeFormatter.ofPattern("yyyy-MM-dd")   // the one format
+        val slash = DateTimeFormatter.ofPattern("dd/MM/yyyy") // only to read 07/10/2026 style dates
+        val today = LocalDate.now().format(fmt)
+
         val newReservations = mutableListOf<Reservation>()
 
         for (reservation in reservations) {
-            if (reservation.campsite.ownerId == deviceId && reservation.endDate.isNotEmpty()) {
+            val text = reservation.endDate.trim()
 
-                val end = LocalDate.parse(reservation.endDate, DateTimeFormatter.ofPattern("yyyy/MM/dd"))
+            // database date -> yyyy-MM-dd
+            val end = runCatching { LocalDate.parse(text, fmt).format(fmt) }.getOrNull()
+                ?: runCatching { LocalDate.parse(text, slash).format(fmt) }.getOrNull()
 
-                if(end.isBefore(LocalDate.now()) && reservation.status.displayText=="Completed"){
-                    newReservations.add(reservation)
-                }
-
+            if (reservation.campsite.ownerId == deviceId &&
+                end != null && end < today &&
+                reservation.status == ReservationStatus.COMPLETED
+            ) {
+                newReservations.add(reservation)
             }
         }
         return newReservations
@@ -44,7 +57,7 @@ class OwnerReservationsController {
         val newReservations = mutableListOf<Reservation>()
 
         for (reservation in reservations) {
-            if (reservation.campsite.ownerId == deviceId && reservation.status.displayText=="Cancelled") {
+            if (reservation.campsite.ownerId == deviceId && reservation.status == ReservationStatus.CANCELLED) {
 
                 newReservations.add(reservation)
             }

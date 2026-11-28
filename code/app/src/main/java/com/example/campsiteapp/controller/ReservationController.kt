@@ -31,6 +31,11 @@ import java.time.format.DateTimeParseException
  */
 class ReservationController(entrantId: String) {
 
+    fun preload(){
+        pastReservations
+
+    }
+
     init {
         completeFinishedReservations(entrantId)
     }

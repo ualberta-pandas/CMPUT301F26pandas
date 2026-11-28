@@ -11,13 +11,21 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,7 +64,7 @@ class OwnerReservationsList {
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(0.8f)
+                    .heightIn(max = 300.dp)
                     .testTag("reservationsList")
             ) {
                 itemsIndexed(activeReservations) { index, reservation ->
@@ -93,11 +101,18 @@ class OwnerReservationsList {
                             Text(reservation.campsite.name, fontSize = 18.sp)
                             Text("Booked from ${reservation.startDate} to ${reservation.endDate}", fontSize = 12.sp)
                             Text("Entrant name: ${reservation.entrantId}")
-                            Button(
+                            IconButton(
                                 onClick = {showReject = true},
                                 modifier = Modifier.background(color = Color.Red)
 
-                            ) { Text("x", color = Color.White)}
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "Reject reservation",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
                         }
 
                         if (showReject){
@@ -120,16 +135,27 @@ class OwnerReservationsList {
                                     Row() {
                                         Button(
                                             onClick = {showReject = true},
-                                            modifier = Modifier.background(color = Color.Gray)
-                                        ) { Text("Reject", color = Color.White) }
+                                            modifier = Modifier.weight(1f),
+                                            shape = RoundedCornerShape(50),
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = Color(0xFF757575),
+                                                contentColor = Color.White
+                                            )
+
+                                        ) { Text("Cancel") }
 
                                         Button(
                                             onClick = {
                                                 ReservationDatabase().deleteReservation(reservation.id)
                                                 showReject = false
                                             },
-                                            modifier = Modifier.background(color = Color.Red)
-                                        ) { Text("Reject", color = Color.White) }
+                                            modifier = Modifier.weight(1f),
+                                            shape = RoundedCornerShape(50),
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = Color(0xFFE53935),
+                                                contentColor = Color.White
+                                            )
+                                        ) { Text("Reject") }
                                     }
                                 }
 
@@ -153,7 +179,7 @@ class OwnerReservationsList {
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(0.8f)
+                        .heightIn(max = 300.dp)
                         .testTag("reservationsList")
                 ) {
                     itemsIndexed(pasReservations) { index, reservation ->
@@ -202,7 +228,7 @@ class OwnerReservationsList {
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(0.8f)
+                        .heightIn(max = 300.dp)
                         .testTag("reservationsList")
                 ) {
                     itemsIndexed(cancelledReservations) { index, reservation ->

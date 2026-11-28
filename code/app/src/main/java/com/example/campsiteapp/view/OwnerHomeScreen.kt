@@ -3,6 +3,7 @@ package com.example.campsiteapp.view
 
 import android.content.Intent
 import android.os.Build
+import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -41,6 +42,8 @@ import com.example.campsiteapp.controller.OwnerReservationsController
 import com.example.campsiteapp.data.CampsitesDatabase
 import com.example.campsiteapp.data.DeviceIDs
 import com.example.campsiteapp.data.LotteryDatabase
+import com.example.campsiteapp.model.Owner
+import com.example.campsiteapp.model.ReservationDatabase
 
 
 @RequiresApi(Build.VERSION_CODES.O)
@@ -49,16 +52,18 @@ import com.example.campsiteapp.data.LotteryDatabase
 fun OwnerHomeScreen(
     campsitesDatabase: CampsitesDatabase,
     lotteryDatabase: LotteryDatabase,
-    onBack: () -> Unit
+    reservationController: OwnerReservationsController,
+    onBack: () -> Unit,
+    deviceId: String
 ){
+
     val tabs = listOf("Manage", "Lottery", "Reservations")
     var selectedIndex by remember { mutableIntStateOf(0) }
     val lotteryController = remember(lotteryDatabase) { LotteryController(lotteryDatabase) }
 
     val context = LocalContext.current
-    val deviceId by produceState(initialValue = "") {
-        value = DeviceIDs(context).fetchDeviceId() ?: ""
-    }
+
+    Log.d("CHECK", "deviceId=[$deviceId] campsites=${campsitesDatabase.campsites.size} lotteries=${lotteryDatabase.lotteries.size}")
 
       Column(modifier = Modifier.fillMaxSize().systemBarsPadding()) {
         Row(
@@ -112,26 +117,29 @@ fun OwnerHomeScreen(
 
         when (selectedIndex) {
             0 -> if (deviceId.isNotEmpty()) OwnerCampsiteListScreen().CampsitesList(
-                campsites = campsitesDatabase.campsites,
+                campsites = campsitesDatabase.campsites.filter { it.ownerId == deviceId },
                 onAddCampsite = { campsitesDatabase.addCampsite(it) },
                 onEditCampsite = { old, new ->
 
                     campsitesDatabase.updateCampsite(old, new)
 
                 })
+
             // Owners only see and run lotteries for their own campsites.
             1 -> if (deviceId.isNotEmpty()) LotteryOwnerScreen().LotteryList(
-                lotteries = lotteryDatabase.lotteries.filter { it.ownerId == deviceId },
+                lotteries = lotteryDatabase.lotteries.filter { it.campsite.ownerId == deviceId },
                 campsites = campsitesDatabase.campsites.filter { it.ownerId == deviceId },
                 onCreateLottery = { lotteryController.createLottery(it) },
                 onUpdateLottery = { lotteryController.updateLottery(it) }
             )
             2 -> if (deviceId.isNotEmpty()) OwnerReservationsList().ReservationsList(
-                activeReservations = OwnerReservationsController().getReservationsById(deviceId),
-                pasReservations = OwnerReservationsController().getPastReservationsById(deviceId),
-                cancelledReservations = OwnerReservationsController().getCancelledReservationsById(deviceId)
+                activeReservations = reservationController.getReservationsById(deviceId),
+                pasReservations = reservationController.getPastReservationsById(deviceId),
+                cancelledReservations = reservationController.getCancelledReservationsById(deviceId)
             )
-    }
+
+
+        }
 }}
 
 

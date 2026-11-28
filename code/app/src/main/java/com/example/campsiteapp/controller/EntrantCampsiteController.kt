@@ -3,6 +3,7 @@ package com.example.campsiteapp.controller
 
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import com.example.campsiteapp.data.CampsitesDatabase
 import com.example.campsiteapp.model.Lottery
 import com.example.campsiteapp.data.LotteryDatabase
@@ -23,12 +24,15 @@ import java.time.format.DateTimeFormatter
 
 object EntrantCampsiteController {
 
-    private val lotteryDB by lazy { LotteryDatabase() }
-    private val reservationDB by lazy { ReservationDatabase() }
+    private val lotteryDB = LotteryDatabase()
+    private val reservationDB = ReservationDatabase()
 
     private val lotteries: List<Lottery> get() = lotteryDB.lotteries
 
-    private val campsites: List<Campsite> get() = CampsitesDatabase().campsites
+    private val campsitesDatabase = CampsitesDatabase()
+
+
+    private val campsites: List<Campsite> get() = campsitesDatabase.campsites
     private val reservations: List<Reservation> get() = reservationDB.reservations
 
 
@@ -40,25 +44,27 @@ object EntrantCampsiteController {
         val (name, location, dates, occupancy) = searchResult
         val minOccupancy = occupancy.toIntOrNull()
 
-        val fmt = DateTimeFormatter.ofPattern("yyyy-MM-dd") // the one format
+        val fmt = DateTimeFormatter.ofPattern("yyyy-MM-dd")   // the one format
+        val dmy = DateTimeFormatter.ofPattern("dd/MM/yyyy")   // only used to read dd/MM/yyyy dates
 
-        // search dates -> fmt
+        // search dates -> yyyy-MM-dd
         val parts = dates.split(" - ")
-        val from = if (parts.size == 2) parts[0].trim().split("/").let {
-            LocalDate.of(it[2].toInt(), it[1].toInt(), it[0].toInt()).format(fmt)
-        } else null
-        val to = if (parts.size == 2) parts[1].trim().split("/").let {
-            LocalDate.of(it[2].toInt(), it[1].toInt(), it[0].toInt()).format(fmt)
-        } else null
+        val from = if (parts.size == 2)
+            runCatching { LocalDate.parse(parts[0].trim(), dmy).format(fmt) }.getOrNull() else null
+        val to = if (parts.size == 2)
+            runCatching { LocalDate.parse(parts[1].trim(), dmy).format(fmt) }.getOrNull() else null
 
         return campsites.filter { camp ->
-            // database dates -> fmt
-            val campStart = LocalDate.parse(camp.startDate).format(fmt)
-            val campEnd = LocalDate.parse(camp.endDate).format(fmt)
+            // campsite dates -> yyyy-MM-dd (works if saved as 2026-11-26 or 26/11/2026)
+            val campStart = runCatching { LocalDate.parse(camp.startDate.trim(), fmt).format(fmt) }.getOrNull()
+                ?: runCatching { LocalDate.parse(camp.startDate.trim(), dmy).format(fmt) }.getOrNull()
+            val campEnd = runCatching { LocalDate.parse(camp.endDate.trim(), fmt).format(fmt) }.getOrNull()
+                ?: runCatching { LocalDate.parse(camp.endDate.trim(), dmy).format(fmt) }.getOrNull()
 
             (name.isBlank() || camp.name.contains(name, ignoreCase = true)) &&
                     (location.isBlank() || camp.location.contains(location, ignoreCase = true)) &&
-                    (from == null || to == null || (campStart <= to && campEnd >= from)) &&
+                    (from == null || to == null ||
+                            (campStart != null && campEnd != null && campStart <= to && campEnd >= from)) &&
                     (minOccupancy == null || camp.occupancy >= minOccupancy)
         }
     }
