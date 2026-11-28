@@ -114,7 +114,12 @@ fun ReservationDetailsView(
             onClick = { confirming = true },
             enabled = !cancelled,
             shape = RoundedCornerShape(50),
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC0392B), contentColor = Color.White),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Color(0xFFE5A9A9),
+                contentColor = Color(0xFFC0392B),
+                disabledContainerColor = Color(0xFFC0392B),
+                disabledContentColor = Color.White,
+            ),
             modifier = Modifier.padding(16.dp),
         ) {
             Text(if (cancelled) "Cancelled" else "Cancel Reservation", fontSize = 20.sp)
