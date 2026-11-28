@@ -3,7 +3,7 @@
  * collection.
  *
  * Outstanding issues:
- * - Active reservations, offers and cancelling are not implemented yet.
+ * - Active reservations and offers are not implemented yet.
  * - Queries Firestore directly until a ReservationDatabase exists.
  */
 package com.example.campsiteapp.controller
@@ -29,7 +29,7 @@ class ReservationController(entrantId: String) {
     init {
         Firebase.firestore.collection("reservations")
             .whereEqualTo("entrantId", entrantId)
-            .whereIn("status", ReservationStatus.entries.map { it.name })
+            .whereIn("status", ReservationStatus.entries.filter { it != ReservationStatus.ACCEPTED }.map { it.name })
             .addSnapshotListener { snapshots, error ->
                 if (error != null) return@addSnapshotListener
                 _pastReservations.clear()

@@ -34,6 +34,7 @@ class ReservationDatabase {
         reservationsRef.add(
             mapOf(
                 "entrantId" to reservation.entrantId,
+                "lotteryId" to reservation.lotteryId,
                 "startDate" to reservation.startDate,
                 "endDate" to reservation.endDate,
                 "status" to reservation.status
@@ -41,8 +42,8 @@ class ReservationDatabase {
         )
     }
 
-    fun updateStatus(id: String, newStatus: String) {
-        reservationsRef.document(id).update("status", newStatus)
+    fun updateStatus(id: String, newStatus: ReservationStatus) {
+        reservationsRef.document(id).update("status", newStatus.name)
     }
 
     fun deleteReservation(id: String) {

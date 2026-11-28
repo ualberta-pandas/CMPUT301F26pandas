@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
@@ -44,6 +45,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -104,9 +106,7 @@ class EntrantHomeScreen : ComponentActivity() {
                             EntrantOfferController.toggleOfferScreen(this@EntrantHomeScreen, lottery, hasOffer)
                         },
 
-                        openReservationDetailsScreen = {
-                            // TO-DO: toggle reservation screen
-                        },
+                        cancelReservation = EntrantCampsiteController::cancelReservation,
 
                         openPastReservationsScreen = {
                             context.startActivity(Intent(context, PastReservationsScreen::class.java))
@@ -128,13 +128,14 @@ fun EntrantHomeScreenView(
 
     context: Activity,
     openEntrantOfferScreen: (lottery: Lottery, hasOffer: Boolean) -> Unit,
-    openReservationDetailsScreen: () -> Unit,
+    cancelReservation: (Reservation) -> Unit,
     openPastReservationsScreen: () -> Unit
 ) {
     var availableDates by remember { mutableStateOf("Select Dates") }
     var guestCount by remember { mutableIntStateOf(0) }
     var showDatePicker by remember { mutableStateOf(false) }
     var showGuests by remember { mutableStateOf(false) }
+    var cancelling by remember { mutableStateOf<Reservation?>(null) }
 
     Column(modifier = modifier.fillMaxSize().padding(top = 5.dp)) {
         Column(
@@ -273,8 +274,25 @@ fun EntrantHomeScreenView(
         DisplayBookingsAsCards(
             modifier = Modifier.fillMaxWidth(),
             reservations = reservations,
-            onReservationEvent = openReservationDetailsScreen
+            onReservationEvent = { cancelling = it }
         )
+
+        cancelling?.let { reservation ->
+            AlertDialog(
+                onDismissRequest = { cancelling = null },
+                title = { Text("Cancel reservation?") },
+                text = { Text("Your booking for ${reservation.startDate} - ${reservation.endDate} will be cancelled.") },
+                dismissButton = {
+                    TextButton(onClick = { cancelling = null }) { Text("Keep") }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        cancelReservation(reservation)
+                        cancelling = null
+                    }) { Text("Cancel reservation") }
+                },
+            )
+        }
 
         Spacer(modifier = Modifier.height(32.dp))
         Text("Your Pending Bookings", modifier = Modifier.padding(start = 16.dp))
@@ -384,7 +402,7 @@ fun CounterView(
 fun DisplayBookingsAsCards(
     modifier: Modifier = Modifier,
     reservations: List<Reservation>,
-    onReservationEvent: () -> Unit,
+    onReservationEvent: (Reservation) -> Unit,
 ){
     /*
         the firestore document doesn't keep the serialized object, so
@@ -404,10 +422,7 @@ fun DisplayBookingsAsCards(
                 modifier = Modifier
                     .size(width = 350.dp, height = 170.dp)
                     .border(1.dp, Color.LightGray, RoundedCornerShape(14.dp))
-                    .clickable {
-                        // TODO
-                        onReservationEvent()
-                    }
+                    .clickable { onReservationEvent(reservation) }
             ) {
                 Column(
                     modifier = Modifier

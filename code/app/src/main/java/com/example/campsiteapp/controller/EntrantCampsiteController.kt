@@ -7,6 +7,7 @@ import com.example.campsiteapp.model.Lottery
 import com.example.campsiteapp.data.LotteryDatabase
 import com.example.campsiteapp.model.Reservation
 import com.example.campsiteapp.model.ReservationDatabase
+import com.example.campsiteapp.model.ReservationStatus
 import com.example.campsiteapp.view.AdminActivity
 
 import com.example.campsiteapp.view.CampsiteDetailsScreen
@@ -66,11 +67,21 @@ object EntrantCampsiteController {
         val newReservations = mutableListOf<Reservation>()
 
         for (reservation in reservations) {
-            if (reservation.entrantId == deviceId) {
+            if (reservation.entrantId == deviceId && reservation.status == ReservationStatus.ACCEPTED) {
                 newReservations.add(reservation)
             }
         }
         return newReservations
+    }
+
+    /**
+     * Cancels [reservation], moving it from the entrant's confirmed bookings to their past reservations,
+     * and gives up their spot so the lottery it was won from draws another winner.
+     */
+    fun cancelReservation(reservation: Reservation) {
+        reservationDB.updateStatus(reservation.id, ReservationStatus.CANCELLED)
+        lotteries.find { it.id == reservation.lotteryId }
+            ?.let { EntrantOfferController.entrantRejectOfferHandler(reservation.entrantId, it) }
     }
 
     fun toggleSearchResultsScreen(context: Context, userSearch: Triple<String,String,String>){
