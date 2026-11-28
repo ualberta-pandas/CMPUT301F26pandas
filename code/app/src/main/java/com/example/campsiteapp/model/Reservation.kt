@@ -23,7 +23,7 @@ data class Reservation(
     val startDate: String = "",
     val endDate: String = "",
     val status: ReservationStatus = ReservationStatus.COMPLETED,
-)
+) : java.io.Serializable
 
 /**
  * State of a reservation. [ACCEPTED] is the only active one; the rest are past.

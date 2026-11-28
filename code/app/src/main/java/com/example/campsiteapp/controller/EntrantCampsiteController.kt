@@ -15,6 +15,7 @@ import com.example.campsiteapp.view.CampsiteListScreen
 import com.example.campsiteapp.view.OwnerActivity
 import com.example.campsiteapp.view.EntrantHomeScreen
 import com.example.campsiteapp.view.ProfileActivity
+import com.example.campsiteapp.view.ReservationDetailsScreen
 
 
 object EntrantCampsiteController {
@@ -103,6 +104,18 @@ object EntrantCampsiteController {
 
         intent.putExtra("lottery", lottery)
         intent.putExtra("campsite", lottery.campsite)
+        context.startActivity(intent)
+    }
+
+    /**
+     * Opens the details of [reservation]. Reservations made before they recorded their lottery
+     * are shown with just their campsite.
+     */
+    fun toggleReservationDetailsScreen(context: Context, reservation: Reservation) {
+        val lottery = lotteries.find { it.id == reservation.lotteryId } ?: Lottery(campsite = reservation.campsite)
+        val intent = Intent(context, ReservationDetailsScreen::class.java)
+        intent.putExtra("reservation", reservation)
+        intent.putExtra("lottery", lottery)
         context.startActivity(intent)
     }
 
