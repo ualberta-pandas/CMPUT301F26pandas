@@ -11,6 +11,7 @@ import com.example.campsiteapp.model.Campsite
 import com.example.campsiteapp.model.Quad
 import com.example.campsiteapp.model.Reservation
 import com.example.campsiteapp.model.ReservationDatabase
+import com.example.campsiteapp.model.ReservationStatus
 import com.example.campsiteapp.view.AdminActivity
 
 import com.example.campsiteapp.view.CampsiteDetailsScreen
@@ -18,6 +19,7 @@ import com.example.campsiteapp.view.CampsiteListScreen
 import com.example.campsiteapp.view.OwnerActivity
 import com.example.campsiteapp.view.EntrantHomeScreen
 import com.example.campsiteapp.view.ProfileActivity
+import com.example.campsiteapp.view.ReservationDetailsScreen
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -88,14 +90,24 @@ object EntrantCampsiteController {
         val newReservations = mutableListOf<Reservation>()
 
         for (reservation in reservations) {
-            if (reservation.entrantId == deviceId) {
+            if (reservation.entrantId == deviceId && reservation.status == ReservationStatus.ACCEPTED) {
                 newReservations.add(reservation)
             }
         }
         return newReservations
     }
 
-    fun toggleSearchResultsScreen(context: Context, userSearch: Quad<String, String, String, String>){
+    /**
+     * Cancels [reservation], moving it from the entrant's confirmed bookings to their past reservations,
+     * and gives up their spot so the lottery it was won from draws another winner.
+     */
+    fun cancelReservation(reservation: Reservation) {
+        reservationDB.updateStatus(reservation.id, ReservationStatus.CANCELLED)
+        lotteries.find { it.id == reservation.lotteryId }
+            ?.let { EntrantOfferController.entrantRejectOfferHandler(reservation.entrantId, it) }
+    }
+
+    fun toggleSearchResultsScreen(context: Context, userSearch: Quad<String,String,String, String>){
         val intent = Intent(context, CampsiteListScreen::class.java)
         intent.putExtra("search", userSearch.first)
         intent.putExtra("location", userSearch.second)
@@ -115,6 +127,18 @@ object EntrantCampsiteController {
 
         intent.putExtra("lottery", lottery)
         intent.putExtra("campsite", lottery.campsite)
+        context.startActivity(intent)
+    }
+
+    /**
+     * Opens the details of [reservation]. Reservations made before they recorded their lottery
+     * are shown with just their campsite.
+     */
+    fun toggleReservationDetailsScreen(context: Context, reservation: Reservation) {
+        val lottery = lotteries.find { it.id == reservation.lotteryId } ?: Lottery(campsite = reservation.campsite)
+        val intent = Intent(context, ReservationDetailsScreen::class.java)
+        intent.putExtra("reservation", reservation)
+        intent.putExtra("lottery", lottery)
         context.startActivity(intent)
     }
 

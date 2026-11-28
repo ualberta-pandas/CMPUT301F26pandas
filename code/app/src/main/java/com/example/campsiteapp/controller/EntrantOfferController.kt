@@ -35,6 +35,7 @@ object EntrantOfferController {
     fun entrantAcceptOfferHandler(deviceId: String, lottery: Lottery): Reservation {
         val reservation = Reservation(
             entrantId = deviceId,
+            lotteryId = lottery.id,
             startDate = lottery.bookingStartDate,
             endDate = lottery.bookingEndDate,
             status = ReservationStatus.ACCEPTED,

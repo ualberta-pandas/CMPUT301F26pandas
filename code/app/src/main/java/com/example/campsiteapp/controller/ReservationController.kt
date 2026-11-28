@@ -3,7 +3,7 @@
  * collection.
  *
  * Outstanding issues:
- * - Active reservations, offers and cancelling are not implemented yet.
+ * - Active reservations and offers are not implemented yet.
  * - Queries Firestore directly until a ReservationDatabase exists.
  */
 package com.example.campsiteapp.controller
