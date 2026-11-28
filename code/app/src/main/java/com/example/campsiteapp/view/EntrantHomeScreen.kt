@@ -1,5 +1,6 @@
 package com.example.campsiteapp.view
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -134,6 +135,7 @@ fun EntrantHomeScreenView(
     var menuOpen by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
     var showGuests by remember { mutableStateOf(false) }
+    val context = LocalContext.current
 
     Column(modifier = modifier.fillMaxSize().padding(top = 5.dp)) {
         Column(
@@ -380,7 +382,7 @@ fun EntrantHomeScreenView(
                 text = "See past reservations",
                 modifier = Modifier
                     .border(1.dp, Color.Black, pill)
-                    .clickable { }
+                    .clickable { context.startActivity(Intent(context, PastReservationsScreen::class.java)) }
                     .padding(horizontal = 12.dp, vertical = 4.dp)
             )
 
