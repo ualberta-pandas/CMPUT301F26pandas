@@ -403,9 +403,9 @@ fun DisplayBookingsAsCards(
                     }else{
                         "0.0"
                     }
+                    val campsiteRating = if (averageRating == "0.0") "No rating yet" else "$averageRating/5"
 
-
-                    Text(text = "Maximum ${campsite.occupancy} occupancy - $averageRating stars",
+                    Text(text = "Maximum ${campsite.occupancy} occupancy - $campsiteRating",
                         fontSize = 12.sp)
                     Text(text = "Available from ${campsite.startDate}", fontSize = 12.sp)
 
@@ -465,8 +465,10 @@ fun DisplayCampsitesAsCards(modifier: Modifier = Modifier,
                         "0.0"
                     }
 
+                    val campsiteRating = if (averageRating == "0.0") "No rating yet" else "$averageRating/5"
 
-                    Text(text = "Maximum ${campsite.occupancy} occupancy - $averageRating stars",
+
+                    Text(text = "Maximum ${campsite.occupancy} occupancy - $campsiteRating",
                         fontSize = 12.sp)
 
                     Text(text = "Available from ${campsite.startDate}", fontSize = 12.sp)
