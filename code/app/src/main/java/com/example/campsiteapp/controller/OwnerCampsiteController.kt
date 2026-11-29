@@ -95,8 +95,6 @@ class OwnerCampsiteController (
                     modifier = Modifier.fillMaxSize()
 
                 ) {
-
-
                     Spacer(modifier = Modifier.height(10.dp))
                     Row(
                         horizontalArrangement = Arrangement.Center,
@@ -107,13 +105,9 @@ class OwnerCampsiteController (
                             text = "Add Campsite"
                         )
 
-
-
                         TextButton(
                             onClick = onDismissRequest
                         ) { Text("x") }
-
-
                     }
 
                     Spacer(modifier = Modifier.height(10.dp))
@@ -141,7 +135,6 @@ class OwnerCampsiteController (
 
 
                     //image uploading
-
                     imageUploadService.ImagePicker(
                         imageUri = imageUri,
                         onImageSelected = {
@@ -152,7 +145,6 @@ class OwnerCampsiteController (
 
 
                     // other text fields and buttons
-
                     var location by remember { mutableStateOf("") }
                     var occupancy by remember { mutableStateOf("") }
                     var owner by remember { mutableStateOf("") }
@@ -199,7 +191,6 @@ class OwnerCampsiteController (
 
                     }
 
-
                     Spacer(modifier = Modifier.height(10.dp))
                     Row() {
                         TextField(
@@ -245,18 +236,10 @@ class OwnerCampsiteController (
 
                         )
 
-
-
-
-
                         Spacer(modifier = Modifier.height(10.dp))
 
                         Button(
-                            onClick = {
-
-                                showDatePicker = true
-
-                            }
+                            onClick = { showDatePicker = true }
                         ) {
                             Text("Select Dates")
                         }
@@ -305,20 +288,15 @@ class OwnerCampsiteController (
                                     }
                                 }
                             ) {
-
                                 DateRangePicker(state = dateRangePickerState)
                             }
                         }
-
-
                     }
-
 
                     var showMap by remember { mutableStateOf(false) }
 
                     var longitude by remember { mutableDoubleStateOf(0.0) }
                     var latitude by remember { mutableDoubleStateOf(0.0) }
-
 
                     if (showMap) {
 
@@ -357,8 +335,6 @@ class OwnerCampsiteController (
 
                     }
 
-
-
                     val coordinates = "$latitude,$longitude"
 
                     mapLocation = coordinates
@@ -376,7 +352,6 @@ class OwnerCampsiteController (
                             )
                         )
 
-
                         Spacer(modifier = Modifier.height(10.dp))
 
                         Button(
@@ -385,6 +360,22 @@ class OwnerCampsiteController (
                             }
                         ) { Text("Choose Location") }
                     }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    TextField(
+                        value = description,
+                        onValueChange = { description = it },
+                        label = { Text("Description") },
+                        maxLines = 4,
+                        modifier = Modifier
+                            .border(
+                                width = 1.dp,
+                                color = Color.Black,
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+                            )
+                            .fillMaxWidth()
+                    )
 
                     Spacer(modifier = Modifier.height(10.dp))
 
@@ -458,8 +449,6 @@ class OwnerCampsiteController (
                                         .show()
                                     return@Button
                                 }
-
-
 
                                 scope.launch {
                                     isUploading = true
@@ -545,7 +534,6 @@ class OwnerCampsiteController (
 
     }
 
-
     @Composable
 
     fun EditCampsite(
@@ -567,8 +555,6 @@ class OwnerCampsiteController (
                 originalImageUrl.let { Uri.parse(it) }
             )
         }
-
-
 
         Column(
             modifier = Modifier.fillMaxWidth()
@@ -609,10 +595,7 @@ class OwnerCampsiteController (
 
                     }
 
-
-
                     Spacer(modifier = Modifier.height(10.dp))
-
 
                     var campName by remember(selectedCampsiteDetails) {
                         mutableStateOf(selectedCampsiteDetails?.name?:"") }
@@ -645,10 +628,7 @@ class OwnerCampsiteController (
                         )
                     }
 
-
-
                     // other text fields and buttons
-
                     var location by remember(selectedCampsiteDetails) {
                         mutableStateOf(selectedCampsiteDetails?.location?:"") }
                     var occupancy by remember(selectedCampsiteDetails) {
@@ -692,7 +672,6 @@ class OwnerCampsiteController (
                         }.getOrNull()
                     )
 
-
                     var description by remember(selectedCampsiteDetails)
                     { mutableStateOf(selectedCampsiteDetails?.description?:"") }
                     var tags by remember(selectedCampsiteDetails) {
@@ -717,11 +696,7 @@ class OwnerCampsiteController (
                             )
 
                         )
-
-
-
                     }
-
 
                     Spacer(modifier = Modifier.height(10.dp))
 
@@ -769,7 +744,6 @@ class OwnerCampsiteController (
                     var showDatePicker by remember { mutableStateOf(false) }
 
                     Row() {
-
                         TextField(
                             value = availableDates,
                             onValueChange = {availableDates = it},
@@ -781,9 +755,6 @@ class OwnerCampsiteController (
                             )
 
                         )
-
-
-
                     }
 
                     Spacer(modifier = Modifier.height(10.dp))
@@ -865,10 +836,7 @@ class OwnerCampsiteController (
                                 showMap = false
                             }
                         )
-
                     }
-
-
 
                     val coordinates = "$latitude,$longitude"
 
@@ -886,20 +854,16 @@ class OwnerCampsiteController (
                                 shape = RoundedCornerShape(16.dp)
                             )
                         )
-
-
                     }
 
                     Spacer(modifier = Modifier.height(10.dp))
 
                     Row(){
-
                         Button(
                             onClick = {
                                 showMap = true
                             }
                         ) { Text("Choose Location") }
-
                     }
 
                     TextField(
@@ -1002,7 +966,6 @@ class OwnerCampsiteController (
                                             var deviceId=""
                                             val getDeviceId = launch{
                                                 deviceId = deviceIds.fetchDeviceId()?:deviceIds.registerDeviceId()
-
                                             }
                                             //get deviceId
                                             getDeviceId.join()
@@ -1026,8 +989,6 @@ class OwnerCampsiteController (
                                                 selectedCampsiteDetails?.rules ?: "",
                                                 selectedCampsiteDetails?.image ?: "",
                                                 selectedCampsiteDetails?.status?:""
-
-
                                             ),
                                             Campsite(
                                                 name = campName,
@@ -1044,14 +1005,11 @@ class OwnerCampsiteController (
                                                 rules = rules,
                                                 image = imageUrl,
                                                 status = status
-
                                             )
                                         )
 
                                         Toast.makeText(context, "Successfully Edited", Toast.LENGTH_LONG).show()
                                         onDismissRequest()
-
-
 
                                     } catch (e: Exception) {
                                         Toast.makeText(
@@ -1063,11 +1021,7 @@ class OwnerCampsiteController (
                                         isUploading = false
                                     }
                                 }
-
-
-
                             }
-
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Save,
@@ -1082,7 +1036,6 @@ class OwnerCampsiteController (
 
             }}
     }
-
 
     private val campsiteDB by lazy { CampsitesDatabase() }
     private val campsites: List<Campsite> get() = campsiteDB.campsites
