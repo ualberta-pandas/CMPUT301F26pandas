@@ -1,7 +1,6 @@
 package com.example.campsiteapp.model
 
 import androidx.compose.runtime.mutableStateListOf
-import com.example.campsiteapp.data.Reservation
 import com.google.firebase.Firebase
 import com.google.firebase.firestore.firestore
 
@@ -34,8 +33,8 @@ class ReservationDatabase {
     fun addReservation(reservation: Reservation) {
         reservationsRef.add(
             mapOf(
-                "campsiteId" to reservation.campsiteId,
                 "entrantId" to reservation.entrantId,
+                "lotteryId" to reservation.lotteryId,
                 "startDate" to reservation.startDate,
                 "endDate" to reservation.endDate,
                 "status" to reservation.status
@@ -43,11 +42,12 @@ class ReservationDatabase {
         )
     }
 
-    fun updateStatus(id: String, newStatus: String) {
-        reservationsRef.document(id).update("status", newStatus)
+    fun updateStatus(id: String, newStatus: ReservationStatus) {
+        reservationsRef.document(id).update("status", newStatus.name)
     }
 
     fun deleteReservation(id: String) {
         reservationsRef.document(id).delete()
     }
+
 }
