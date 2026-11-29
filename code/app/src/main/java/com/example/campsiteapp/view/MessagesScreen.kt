@@ -237,8 +237,9 @@ fun DisplayChatPreview(
                 modifier = Modifier,
                 verticalAlignment = Alignment.Top
             ) {
+                val text = if (messageText!="") "$senderName: $messageText" else "$senderName sent an image"
                 Text(
-                    "$senderName: $messageText",
+                    text,
                     modifier = Modifier
                         .padding(horizontal = 5.dp, vertical = 4.dp),
                     textAlign = TextAlign.Left,

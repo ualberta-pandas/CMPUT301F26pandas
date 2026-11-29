@@ -10,6 +10,7 @@ data class Message(
     var messageText: String = "",
     var senderId: String = "",
     var senderName: String = "",
+    var image: String = "",
     @ServerTimestamp
     val timestamp: Timestamp? = null
 )
