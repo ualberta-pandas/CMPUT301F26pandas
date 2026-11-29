@@ -10,6 +10,7 @@ import com.example.campsiteapp.data.LotteryStorage
 import com.example.campsiteapp.model.Lottery
 import org.junit.Assert.assertEquals
 
+// AI made these test-cases (no reason for manual bruh)
 class LotteryControllerTest {
     // Registration Nov 10-20, 2026; booking period Dec 1-5, 2026
     private val validLottery = Lottery(

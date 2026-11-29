@@ -41,7 +41,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import com.example.campsiteapp.controller.EntrantCampsiteController
 import com.example.campsiteapp.controller.EntrantCampsiteController.toggleSearchResultsScreen
-import com.example.campsiteapp.model.Quad
 
 private val pill = RoundedCornerShape(50)
 
@@ -49,16 +48,13 @@ private val pill = RoundedCornerShape(50)
 fun EntrantScreenHeader(
     context: Activity,
     modifier: Modifier,
-    updateByUserSearch: (search: Quad<String, String, String, String>) -> Unit,
-    availableDates: String = "Select Dates",
-    guestCount: String = "0",
+    updateByUserSearch: (search: Triple<String, String, String>) -> Unit
 ){
     var entrantSearch by remember { mutableStateOf("") }
     var menuOpen by remember { mutableStateOf(false) }
     var availableDates by remember { mutableStateOf("Select Dates") }
     var guestCount by remember { mutableStateOf("Guest Count") }
-    var location by remember { mutableStateOf("") }
-    val filters = Quad(entrantSearch,location,availableDates,guestCount)
+    val filters = Triple(entrantSearch,availableDates,guestCount)
 
     Row(
         modifier = Modifier.fillMaxWidth(),
