@@ -1,8 +1,5 @@
 package com.example.campsiteapp.view
 
-import android.util.Log
-import androidx.compose.material3.TextField
-import androidx.compose.foundation.layout.heightIn
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
@@ -66,8 +63,6 @@ import java.util.Date
 import java.util.Locale
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.example.campsiteapp.data.CampsitesDatabase
-import com.example.campsiteapp.model.Quad
 import com.example.campsiteapp.model.Reservation
 import com.example.campsiteapp.view.components.EntrantScreenHeader
 
@@ -116,7 +111,7 @@ class EntrantHomeScreen : ComponentActivity() {
 @Composable
 fun EntrantHomeScreenView(
     modifier: Modifier = Modifier,
-    updateByUserSearch: (Quad<String, String, String, String>) -> Unit,
+    updateByUserSearch: (Triple<String, String, String>) -> Unit,
     deviceId: String,
 
     context: Activity,
@@ -124,18 +119,12 @@ fun EntrantHomeScreenView(
     openReservationDetailsScreen: (Reservation) -> Unit,
     openPastReservationsScreen: () -> Unit
 ) {
-    var entrantSearch by remember { mutableStateOf("") }
-    var location by remember { mutableStateOf("") }
     var availableDates by remember { mutableStateOf("Select Dates") }
     var guestCount by remember { mutableIntStateOf(0) }
-    val filters = Quad(entrantSearch,location,availableDates,guestCount.toString())
-    var menuOpen by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
     var showGuests by remember { mutableStateOf(false) }
 
-    Column(modifier = modifier
-        .fillMaxSize()
-        .padding(top = 5.dp)) {
+    Column(modifier = modifier.fillMaxSize().padding(top = 5.dp)) {
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -159,134 +148,124 @@ fun EntrantHomeScreenView(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
 
-            Text(
-                text = availableDates,
-                modifier = Modifier
-                    .border(1.dp, Color.Black, pill)
-                    .padding(horizontal = 12.dp, vertical = 4.dp)
-                    .clickable(
-                        onClick = { showDatePicker = true }
-                    )
-            )
+                Text(
+                    text = availableDates,
+                    modifier = Modifier
+                        .border(1.dp, Color.Black, pill)
+                        .padding(horizontal = 12.dp, vertical = 4.dp)
+                        .clickable(
+                            onClick = { showDatePicker = true }
+                        )
+                )
 
 
-            val dateRangePickerState = rememberDateRangePickerState()
-            var startDate by remember { mutableStateOf("") }
-            var endDate by remember { mutableStateOf("") }
+                val dateRangePickerState = rememberDateRangePickerState()
+                var startDate by remember { mutableStateOf("") }
+                var endDate by remember { mutableStateOf("") }
 
-            if (showDatePicker) {
-                DatePickerDialog(
-                    onDismissRequest = { showDatePicker = false },
+                if (showDatePicker) {
+                    DatePickerDialog(
+                        onDismissRequest = { showDatePicker = false },
 
-                    confirmButton = {
-                        Button(
-                            onClick = {
+                        confirmButton = {
+                            Button(
+                                onClick = {
 
-                                val start = dateRangePickerState.selectedStartDateMillis
-                                val end = dateRangePickerState.selectedEndDateMillis
+                                    val start = dateRangePickerState.selectedStartDateMillis
+                                    val end = dateRangePickerState.selectedEndDateMillis
 
-                                if (start != null && end != null) {
-                                    val formatter = SimpleDateFormat(
-                                        "dd/MM/yyyy",
-                                        Locale.getDefault()
-                                    )
+                                    if (start != null && end != null) {
+                                        val formatter = SimpleDateFormat(
+                                            "dd/MM/yyyy",
+                                            Locale.getDefault()
+                                        )
 
-                                    availableDates =
-                                        "${formatter.format(Date(start))} - " +
-                                                formatter.format(Date(end))
+                                        availableDates =
+                                            "${formatter.format(Date(start))} - " +
+                                                    formatter.format(Date(end))
 
-                                    startDate = "${formatter.format(Date(start))}"
-                                    endDate = "${formatter.format(Date(end))}"
+                                        startDate = "${formatter.format(Date(start))}"
+                                        endDate = "${formatter.format(Date(end))}"
 
 
+                                    }
+
+
+                                    showDatePicker = false
                                 }
+                            ) { Text("Ok") }
+                        },
 
-
-                                showDatePicker = false
+                        dismissButton = {
+                            Button(
+                                onClick = {
+                                    showDatePicker = false
+                                }
+                            ) {
+                                Text("Cancel")
                             }
-                        ) { Text("Ok") }
-                    },
-
-                    dismissButton = {
-                        Button(
-                            onClick = {
-                                showDatePicker = false
-                            }
-                        ) {
-                            Text("Cancel")
                         }
-                    }
-                ) {
+                    ) {
 
-                    DateRangePicker(state = dateRangePickerState)
+                        DateRangePicker(state = dateRangePickerState)
+                    }
                 }
-            }
 
                 Spacer(modifier = Modifier.width(6.dp))
 
-            Text(
-                text = "Guest Count: $guestCount",
-                modifier = Modifier
-                    .border(1.dp, Color.Black, pill)
-                    .padding(horizontal = 12.dp, vertical = 4.dp)
-                    .clickable(
-                        onClick = { showGuests = true }
-                    )
-            )
+                Text(
+                    text = "Guest Count: $guestCount",
+                    modifier = Modifier
+                        .border(1.dp, Color.Black, pill)
+                        .padding(horizontal = 12.dp, vertical = 4.dp)
+                        .clickable(
+                            onClick = { showGuests = true }
+                        )
+                )
 
-            if (showGuests) {
-                Dialog(
+                if (showGuests) {
+                    Dialog(
 
-                    onDismissRequest = { showGuests = false },
-                    properties = DialogProperties(
-                        usePlatformDefaultWidth = false
-                    )
-                ) {
-                    Surface(shape = RoundedCornerShape(16.dp)) {
-                        Box(modifier = Modifier.padding(26.dp)) {
+                        onDismissRequest = { showGuests = false },
+                        properties = DialogProperties(
+                            usePlatformDefaultWidth = false
+                        )
+                    ) {
+                        Surface(shape = RoundedCornerShape(16.dp)) {
+                            Box(modifier = Modifier.padding(26.dp)) {
 
-                            CounterView(
-                                count = guestCount,
-                                onCountChange = { guestCount = it },
-                                min = 1,
-                                max = 100
-                            )
+                                CounterView(
+                                    count = guestCount,
+                                    onCountChange = { guestCount = it },
+                                    min = 1,
+                                    max = 100
+                                )
+                            }
+
                         }
-
                     }
                 }
             }
-        }
 
 
             Spacer(modifier = Modifier.height(64.dp))
-
-            Row() {
-                TextField(
-                    value = location,
-                    onValueChange = {location = it},
-                    label = { Text("Location") }
-                )
-
-            }
 
             val reservations = EntrantCampsiteController.getReservationsById(deviceId)
             val lotteries = EntrantCampsiteController.getLotteriesById(deviceId)
-            Log.d("HOME", "deviceId=$deviceId lotteries=${lotteries.size}")
+            android.util.Log.d("HOME", "deviceId=$deviceId lotteries=${lotteries.size}")
 
-            Spacer(modifier = Modifier.height(64.dp))
 
-        Text("Your Confirmed Bookings", modifier = Modifier.padding(start = 16.dp))
-        DisplayBookingsAsCards(
-            modifier = Modifier.fillMaxWidth(),
-            reservations = reservations,
-            onReservationEvent = openReservationDetailsScreen
-        )
+            Text("Your Confirmed Bookings", modifier = Modifier.padding(start = 16.dp))
+            DisplayBookingsAsCards(
+                modifier = Modifier.fillMaxWidth(),
+                reservations = reservations,
+                onReservationEvent = openReservationDetailsScreen
+            )
 
-        Spacer(modifier = Modifier.height(32.dp))
-        Text("Your Pending Bookings", modifier = Modifier.padding(start = 16.dp))
+            Spacer(modifier = Modifier.height(32.dp))
+            Text("Your Pending Bookings", modifier = Modifier.padding(start = 16.dp))
 
-            DisplayPendingBookingsAsCards (
+            DisplayCampsitesAsCards(
                 modifier = Modifier.fillMaxWidth(),
                 lotteries = lotteries,
                 onClickEvent = { lottery ->
@@ -387,8 +366,6 @@ fun CounterView(
         }
     }
 }
-
-
 @Composable
 fun DisplayBookingsAsCards(
     modifier: Modifier = Modifier,
@@ -400,17 +377,15 @@ fun DisplayBookingsAsCards(
         reservationDB needs to fetch the campsite using the campsiteId as a column
     */
 
-    val campsitesDb = remember { CampsitesDatabase() }
-
     Column(
         modifier = modifier.fillMaxSize(),
         verticalArrangement = Arrangement.Top,
         horizontalAlignment = Alignment.CenterHorizontally,
 
-    ){
+        ){
         reservations.forEach { reservation ->
-            val campsite = campsitesDb.campsites
-                .find { it.id == reservation.campsite.id } ?: reservation.campsite
+            val campsite: Campsite = reservation.campsite // Reservation needs to fetch the campsite, and then I need to call
+
             Box(
                 modifier = Modifier
                     .size(width = 350.dp, height = 170.dp)
@@ -423,17 +398,15 @@ fun DisplayBookingsAsCards(
                 ) {
                     Text(text = campsite.name, fontSize = 18.sp)
                     Text(text = campsite.address, fontSize = 12.sp, color = Color.Gray)
-
-                    val averageRating = if (campsite.ratingCount > 0) {
-                        "%.1f".format(campsite.ratingSum.toDouble() / campsite.ratingCount)
-                    } else {
+                    val averageRating = if(campsite.ratingCount>0){
+                        "%.1f".format(campsite.ratingSum.toDouble()/campsite.ratingCount)
+                    }else{
                         "0.0"
                     }
 
-                    Text(
-                        text = "Maximum ${campsite.occupancy} occupancy - $averageRating stars",
-                        fontSize = 12.sp
-                    )
+
+                    Text(text = "Maximum ${campsite.occupancy} occupancy - $averageRating stars",
+                        fontSize = 12.sp)
                     Text(text = "Available from ${campsite.startDate}", fontSize = 12.sp)
 
                     val status: Pair<String, Color> = Pair(
@@ -459,77 +432,22 @@ fun DisplayBookingsAsCards(
     }
 
 }
-
-
 @Composable
 fun DisplayCampsitesAsCards(modifier: Modifier = Modifier,
-                            campsites: List<Campsite>
-){
-
-    Column(
-        modifier = modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.Top,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        campsites.forEach { campsite ->
-
-            Box(modifier = Modifier
-                .width(350.dp)
-                .heightIn(min = 170.dp)
-                .border(1.dp, Color.LightGray, RoundedCornerShape(14.dp))
-
-            ){
-                Column(
-                    modifier = Modifier
-                        .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp)
-                ){
-                    Text(text = campsite.name, fontSize = 18.sp)
-                    Text(text = campsite.location, fontSize = 12.sp, color = Color.Gray)
-
-                    val averageRating = if(campsite.ratingCount>0){
-                        "%.1f".format(campsite.ratingSum.toDouble()/campsite.ratingCount)
-                    }else{
-                        "0.0"
-                    }
-
-
-                    Text(text = "Maximum ${campsite.occupancy} occupancy - $averageRating stars",
-                        fontSize = 12.sp)
-                    Text(text = "Available from ${campsite.startDate}", fontSize = 12.sp)
-
-
-
-
-                }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-        }
-    }
-}
-
-@Composable
-fun DisplayPendingBookingsAsCards(modifier: Modifier = Modifier,
                             lotteries: List<Lottery>, onClickEvent: (Lottery) -> Unit,
                             getTextAttributes: (Lottery) -> Pair<String, Color>,
 ){
-
-    val campsitesDb = remember { CampsitesDatabase() }
-
-
     Column(
         modifier = modifier.fillMaxSize(),
         verticalArrangement = Arrangement.Top,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         lotteries.forEach { lottery ->
-            val campsite = campsitesDb.campsites
-                .find { it.id == lottery.campsite.id } ?: lottery.campsite
+            val campsite: Campsite = lottery.campsite
             val status: Pair<String, Color> = getTextAttributes(lottery)
 
             Box(modifier = Modifier
-                .width(350.dp)
-                .heightIn(min = 170.dp)
+                .size(width = 350.dp, height = 170.dp)
                 .border(1.dp, Color.LightGray, RoundedCornerShape(14.dp))
                 .clickable {
                     onClickEvent(lottery)
@@ -541,7 +459,6 @@ fun DisplayPendingBookingsAsCards(modifier: Modifier = Modifier,
                 ){
                     Text(text = campsite.name, fontSize = 18.sp)
                     Text(text = campsite.address, fontSize = 12.sp, color = Color.Gray)
-
                     val averageRating = if(campsite.ratingCount>0){
                         "%.1f".format(campsite.ratingSum.toDouble()/campsite.ratingCount)
                     }else{
@@ -551,6 +468,7 @@ fun DisplayPendingBookingsAsCards(modifier: Modifier = Modifier,
 
                     Text(text = "Maximum ${campsite.occupancy} occupancy - $averageRating stars",
                         fontSize = 12.sp)
+
                     Text(text = "Available from ${campsite.startDate}", fontSize = 12.sp)
 
                     Text(

@@ -63,6 +63,8 @@ fun OwnerHomeScreen(
 
     val context = LocalContext.current
 
+    Log.d("DEVICE", "deviceId=$deviceId")
+
     Log.d("CHECK", "deviceId=[$deviceId] campsites=${campsitesDatabase.campsites.size} lotteries=${lotteryDatabase.lotteries.size}")
 
       Column(modifier = Modifier.fillMaxSize().systemBarsPadding()) {
@@ -77,15 +79,6 @@ fun OwnerHomeScreen(
             ) { Text("<-") }
             Text(text = "My Campsites")
 
-            IconButton(onClick = {
-
-                context.startActivity(Intent(context, NotificationsActivity::class.java))
-            }) {
-                Icon(
-                    imageVector = Icons.Default.Notifications,
-                    contentDescription = "Notifications"
-                )
-            }
         }
 
         SecondaryTabRow(

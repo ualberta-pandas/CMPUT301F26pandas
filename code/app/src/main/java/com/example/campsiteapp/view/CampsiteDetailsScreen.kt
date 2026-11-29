@@ -67,7 +67,6 @@ import com.example.campsiteapp.controller.EntrantWaitlistController.verifyUserOn
 import com.example.campsiteapp.controller.EntrantWaitlistController.removeEntrantFromWaitlist
 
 import com.example.campsiteapp.data.DeviceIDs
-import com.example.campsiteapp.model.Quad
 import com.example.campsiteapp.view.components.CampsiteDetailsCard
 import com.example.campsiteapp.view.components.EntrantScreenHeader
 
@@ -133,7 +132,7 @@ fun CampsiteView(
     waitlistSelectionClick: (userOnWaitlist: Boolean) -> Unit,
     onBack: () -> Unit,
 
-    updateByUserSearch: (search: Quad<String, String, String, String>) -> Unit,
+    updateByUserSearch: (search: Triple<String, String, String>) -> Unit,
     context: Activity,
 
     modifier: Modifier = Modifier

@@ -3,12 +3,8 @@ package com.example.campsiteapp.controller
 
 import android.content.Context
 import android.content.Intent
-import android.util.Log
-import com.example.campsiteapp.data.CampsitesDatabase
 import com.example.campsiteapp.model.Lottery
 import com.example.campsiteapp.data.LotteryDatabase
-import com.example.campsiteapp.model.Campsite
-import com.example.campsiteapp.model.Quad
 import com.example.campsiteapp.model.Reservation
 import com.example.campsiteapp.model.ReservationDatabase
 import com.example.campsiteapp.model.ReservationStatus
@@ -20,55 +16,37 @@ import com.example.campsiteapp.view.OwnerActivity
 import com.example.campsiteapp.view.EntrantHomeScreen
 import com.example.campsiteapp.view.ProfileActivity
 import com.example.campsiteapp.view.ReservationDetailsScreen
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 
 
 object EntrantCampsiteController {
 
-    private val lotteryDB = LotteryDatabase()
-    private val reservationDB = ReservationDatabase()
+    private val lotteryDB by lazy { LotteryDatabase() }
+    private val reservationDB by lazy { ReservationDatabase() }
 
     private val lotteries: List<Lottery> get() = lotteryDB.lotteries
-
-    private val campsitesDatabase = CampsitesDatabase()
-
-
-    private val campsites: List<Campsite> get() = campsitesDatabase.campsites
     private val reservations: List<Reservation> get() = reservationDB.reservations
 
 
     /**
     Returns a list of the lotteries that have their campsites matching
-    the user result.
+    the user result. Probably going to be done by some regex
      **/
-    fun getResultsBySearch(searchResult: Quad<String, String, String, String>): List<Campsite> {
-        val (name, location, dates, occupancy) = searchResult
-        val minOccupancy = occupancy.toIntOrNull()
+    fun getResultsBySearch(searchResult: Triple<String, String, String>): List<Lottery>{
+        val campName = Regex(Regex.escape(searchResult.first), RegexOption.IGNORE_CASE)
 
-        val fmt = DateTimeFormatter.ofPattern("yyyy-MM-dd")   // the one format
-        val dmy = DateTimeFormatter.ofPattern("dd/MM/yyyy")   // only used to read dd/MM/yyyy dates
 
-        // search dates -> yyyy-MM-dd
-        val parts = dates.split(" - ")
-        val from = if (parts.size == 2)
-            runCatching { LocalDate.parse(parts[0].trim(), dmy).format(fmt) }.getOrNull() else null
-        val to = if (parts.size == 2)
-            runCatching { LocalDate.parse(parts[1].trim(), dmy).format(fmt) }.getOrNull() else null
+        val newLotteries = mutableListOf<Lottery>()
 
-        return campsites.filter { camp ->
-            // campsite dates -> yyyy-MM-dd (works if saved as 2026-11-26 or 26/11/2026)
-            val campStart = runCatching { LocalDate.parse(camp.startDate.trim(), fmt).format(fmt) }.getOrNull()
-                ?: runCatching { LocalDate.parse(camp.startDate.trim(), dmy).format(fmt) }.getOrNull()
-            val campEnd = runCatching { LocalDate.parse(camp.endDate.trim(), fmt).format(fmt) }.getOrNull()
-                ?: runCatching { LocalDate.parse(camp.endDate.trim(), dmy).format(fmt) }.getOrNull()
+        for (lottery in lotteries) {
+            if (campName.containsMatchIn(lottery.campsite.name) || searchResult.second == lottery.campsite.startDate + '-' + lottery.campsite.endDate ||
+                lottery.campsite.occupancy >= (searchResult.third.toIntOrNull() ?: 0)
+            ) {
+                newLotteries.add(lottery)
 
-            (name.isBlank() || camp.name.contains(name, ignoreCase = true)) &&
-                    (location.isBlank() || camp.location.contains(location, ignoreCase = true)) &&
-                    (from == null || to == null ||
-                            (campStart != null && campEnd != null && campStart <= to && campEnd >= from)) &&
-                    (minOccupancy == null || camp.occupancy >= minOccupancy)
+            }
         }
+
+        return newLotteries
     }
 
     fun getLotteriesById(deviceId: String): List<Lottery>{
@@ -107,19 +85,18 @@ object EntrantCampsiteController {
             ?.let { EntrantOfferController.entrantRejectOfferHandler(reservation.entrantId, it) }
     }
 
-    fun toggleSearchResultsScreen(context: Context, userSearch: Quad<String,String,String, String>){
+    fun toggleSearchResultsScreen(context: Context, userSearch: Triple<String,String,String>){
         val intent = Intent(context, CampsiteListScreen::class.java)
         intent.putExtra("search", userSearch.first)
-        intent.putExtra("location", userSearch.second)
-        intent.putExtra("dates", userSearch.third)
-        intent.putExtra("guests", userSearch.fourth)
+        intent.putExtra("dates", userSearch.second)
+        intent.putExtra("guests", userSearch.third)
         context.startActivity(intent)
     }
 
     fun toggleCampsiteDetailsScreen(context: Context, lotteryId: String){
         val intent = Intent(context, CampsiteDetailsScreen::class.java)
 
-        val lottery: Lottery? = lotteries.firstOrNull{ it.id == lotteryId }
+        var lottery: Lottery? = lotteries.firstOrNull{ it.id == lotteryId }
 
         if (lottery == null){
             return Unit
