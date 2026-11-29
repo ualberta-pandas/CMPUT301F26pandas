@@ -7,6 +7,7 @@ Outstanding issues:
  */
 package com.example.campsiteapp.view
 
+import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -52,6 +53,7 @@ import com.example.campsiteapp.data.ProfileDatabase
 import com.example.campsiteapp.model.Chat
 import com.example.campsiteapp.model.Message
 import com.example.campsiteapp.model.User
+import com.example.campsiteapp.ui.theme.themeDarkGreen
 import com.example.campsiteapp.view.components.ProfilePicture
 import com.example.campsiteapp.view.components.ScreenScaffold
 import kotlinx.coroutines.launch
@@ -73,7 +75,7 @@ fun ChatScreen(
     userDeviceId: String,
     recipientDeviceId: String
 ){
-    val messagesDatabase = MessagesDatabase()
+    val messagesDatabase = remember { MessagesDatabase() }
     val profileDatabase = ProfileDatabase()
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -122,6 +124,7 @@ fun ChatScreen(
         ScreenScaffold(
             chatTitle,
             {
+                messagesDatabase.removeListener()
                 onBack()
             },
             {},
@@ -208,7 +211,7 @@ fun ChatScreen(
                                 .align(Alignment.CenterVertically),
                             shape = CircleShape,
                             colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = Color.Green,
+                                containerColor = themeDarkGreen,
                                 contentColor = Color.White,
                             ),
 

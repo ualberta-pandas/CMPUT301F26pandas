@@ -7,6 +7,8 @@ Outstanding issues:
  */
 package com.example.campsiteapp.view
 
+import android.content.Context
+import android.util.Log
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -59,11 +61,11 @@ import kotlinx.coroutines.launch
 @Composable
 fun MessagesScreen(
     onBack: () -> Unit,
-    userDeviceId: String
+    userDeviceId: String,
 ){
     var currentChatToDisplay:Chat? by remember { mutableStateOf(null) }
     val scope = rememberCoroutineScope()
-    val messagesDatabase = MessagesDatabase()
+    val messagesDatabase = remember { MessagesDatabase() }
     val listState = rememberLazyListState()
 
     //chats are updated in real time
@@ -71,6 +73,8 @@ fun MessagesScreen(
         messagesDatabase.chatsListener(userDeviceId)
     }
     val chats by chatsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+
+    Log.d("debug", "deviceId: $userDeviceId")
 
     LaunchedEffect(
         chats.size,
@@ -86,6 +90,7 @@ fun MessagesScreen(
         ScreenScaffold(
             "Messages",
             {
+                messagesDatabase.removeListener()
                 onBack()
             },
             {},
@@ -111,29 +116,16 @@ fun MessagesScreen(
                                 items = chats,
                                 key = { item -> item.chatId }
                             ) { chat ->
-                                val otherUserIndex =
-                                    chat.userIds.indexOf(chat.getOtherUserId(userDeviceId))
-                                val otherUserName = if (chat.userNames[otherUserIndex]!=""){
-                                    chat.userNames[otherUserIndex]} else {
-                                        "User"
-                                }
-                                val lastMessageSenderName = if (chat.lastMessageSenderId != "") {
-                                    if (chat.lastMessageSenderId == userDeviceId) {
-                                        "You"
-                                    } else {
-                                        val sender = chat.userNames[chat.userIds.indexOf(chat.lastMessageSenderId)]
-                                        if (sender!="") {
-                                            chat.userNames[chat.userIds.indexOf(chat.lastMessageSenderId)]
-                                        } else {
-                                            "User"
-                                        }
-                                    }
-                                } else {
-                                    "User"
-                                }
+
+                                val otherUserIndex = if (chat.userIds[0] != userDeviceId) 0 else 1
+                                val lastMessageSenderName = if (chat.lastMessageSenderIndex == otherUserIndex)
+                                    chat.userNames[otherUserIndex]
+                                else
+                                    "You"
+
                                 DisplayChatPreview(
                                     chat.userProfileImages[otherUserIndex],
-                                    otherUserName,
+                                    chat.userNames[otherUserIndex],
                                     lastMessageSenderName,
                                     chat.lastMessageText,
                                     chat.lastMessageTimestamp?.toDate().toString(),
@@ -145,14 +137,18 @@ fun MessagesScreen(
                         }
                     } else {
                         Text(
-                            "You have no messages."
+                            "You have no messages.",
+                            Modifier
+                                .padding(top = TopAppBarDefaults.TopAppBarExpandedHeight, start = 15.dp, end = 15.dp, bottom = 15.dp)
+                                .fillMaxWidth(),
+                            textAlign = TextAlign.Center
                         )
                     }
                 }
             }
         )
     }else{
-        currentChatToDisplay?.let { ChatScreen({ currentChatToDisplay = null }, userDeviceId, it.getOtherUserId(userDeviceId)) }
+        currentChatToDisplay?.let { ChatScreen({ currentChatToDisplay = null }, userDeviceId, it.userIds[it.getOtherUserIndex(userDeviceId)]) }
 
     }
 }
@@ -178,6 +174,8 @@ fun DisplayChatPreview(
     timestamp: String,
     onClick:  () -> Unit
 ) {
+    val name = if ( username == "" ) "User" else username
+    val senderName = if ( messageSenderName == "" ) "User" else messageSenderName
 
     Row(
         modifier = Modifier
@@ -192,7 +190,7 @@ fun DisplayChatPreview(
                 .offset(y = 2.dp),
             profileImage,
             36.dp,
-            "${username}'s Profile image"
+            "${name}'s Profile image"
         ) {
         }
         Spacer(
@@ -208,7 +206,7 @@ fun DisplayChatPreview(
                 verticalAlignment = Alignment.Top
             ) {
                 Text(
-                    username,
+                    name,
                     modifier = Modifier
                         .padding(horizontal = 5.dp, vertical = 0.dp)
                         .weight(1f),
@@ -233,7 +231,7 @@ fun DisplayChatPreview(
                 verticalAlignment = Alignment.Top
             ) {
                 Text(
-                    "$messageSenderName: $messageText",
+                    "$senderName: $messageText",
                     modifier = Modifier
                         .padding(horizontal = 5.dp, vertical = 4.dp),
                     textAlign = TextAlign.Left,

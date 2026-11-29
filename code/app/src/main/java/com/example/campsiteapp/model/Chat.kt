@@ -11,21 +11,33 @@ class Chat(
     var userIds: List<String> = emptyList(),
     var userNames: List<String> = emptyList(),
     var lastMessageText: String = "",
-    var lastMessageSenderId: String = "",
+    var lastMessageSenderIndex: Int = 0,
     var userProfileImages: List<String> = emptyList(),
     @ServerTimestamp
     var lastMessageTimestamp: Timestamp? = null
 ){
-    fun getOtherUserId(userId:String): String{
+    fun getOtherUserIndex(userId:String): Int{
         val ids = this.userIds
-        return if(ids.size==2){
-            if(ids[0]==userId){
-                ids[1]
+
+        if (ids.size==2) {
+            return if (ids[0] == userId) {
+                1
             } else {
-                ids[0]
+                0
             }
-        } else {
-            userId
         }
+        return -1
+    }
+    fun getUserIndex(userId:String): Int{
+        val ids = this.userIds
+
+        if (ids.size==2) {
+            return if (ids[0] == userId) {
+                0
+            } else {
+                1
+            }
+        }
+        return -1
     }
 }

@@ -7,11 +7,13 @@
 package com.example.campsiteapp.data
 
 import android.util.Log
+import androidx.compose.runtime.mutableStateListOf
 import com.example.campsiteapp.model.Chat
 import com.example.campsiteapp.model.Message
 import com.google.firebase.Firebase
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue.serverTimestamp
+import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.firestore
 import kotlinx.coroutines.channels.awaitClose
@@ -26,7 +28,7 @@ import kotlin.collections.List
  *
  * Access, create, and modify chat documents and their nested message documents
  */
-class MessagesDatabase {
+class MessagesDatabase{
     /**
      * Get updated chats for a user
      *
@@ -38,13 +40,13 @@ class MessagesDatabase {
     fun chatsListener(userId: String): Flow<List<Chat>> = callbackFlow {
         val listener = chatsRef
             .whereArrayContains("userIds", userId)
-            .orderBy("lastMessageTimestamp",Query.Direction.DESCENDING)
+            .orderBy("lastMessageTimestamp", Query.Direction.DESCENDING)
             .addSnapshotListener { snapshot, exception ->
-                if(exception!=null){
+                if (exception != null) {
                     close(exception)
                     return@addSnapshotListener
                 }
-                if(snapshot!=null){
+                if (snapshot != null) {
                     val chats = snapshot.documents.mapNotNull { doc ->
                         doc.toObject(
                             Chat::class.java,
@@ -73,11 +75,11 @@ class MessagesDatabase {
             .collection("messages")
             .orderBy("timestamp", Query.Direction.ASCENDING)
             .addSnapshotListener { snapshot, exception ->
-                if(exception!=null){
+                if (exception != null) {
                     close(exception)
                     return@addSnapshotListener
                 }
-                if(snapshot!=null){
+                if (snapshot != null) {
                     val messages = snapshot.documents.mapNotNull { doc ->
                         doc.toObject(
                             Message::class.java,
@@ -104,14 +106,14 @@ class MessagesDatabase {
         val listener = chatsRef
             .document(chatId)
             .addSnapshotListener { snapshot, exception ->
-                if(exception!=null){
+                if (exception != null) {
                     close(exception)
                     return@addSnapshotListener
                 }
-                if(snapshot!=null){
+                if (snapshot != null) {
                     var updatedChat = snapshot.toObject(Chat::class.java)
-                    if (updatedChat==null){
-                        updatedChat=Chat()
+                    if (updatedChat == null) {
+                        updatedChat = Chat()
                     }
                     trySend(updatedChat)
                 }
@@ -131,11 +133,15 @@ class MessagesDatabase {
      * @param profileImages the profile images of the users in the chat
      * @param names the names of the users in the chat
      */
-    suspend fun openChat(userIds: List<String>, profileImages: List<String>, names: List<String>): Chat {
+    suspend fun openChat(
+        userIds: List<String>,
+        profileImages: List<String>,
+        names: List<String>
+    ): Chat {
         val chat = Chat()
         chat.userIds = userIds
         val getChat = getChat(chat)
-        if (getChat==null){
+        if (getChat == null) {
             chat.userProfileImages = profileImages
             chat.userNames = names
             val newChat = chatsRef
@@ -144,7 +150,7 @@ class MessagesDatabase {
                 )
                 .await()
             Log.d("debug", "chat created: id: ${getChat(chat)?.chatId}")
-            chat.chatId=newChat.id
+            chat.chatId = newChat.id
             return chat
         } else {
             Log.d("debug", "chat accessed: id: ${getChat.chatId}")
@@ -167,7 +173,6 @@ class MessagesDatabase {
     }
 
 
-
     /**
      * Updates a chat in the database
      *
@@ -176,10 +181,10 @@ class MessagesDatabase {
      * @param chat a Chat object whose data is stored in a document
      * @param message a Message object whose data will be stored in the document associated with chat
      */
-    suspend fun addMessageToChat(chat: Chat, message: Message){
+    suspend fun addMessageToChat(chat: Chat, message: Message) {
         val chatRef = chatsRef.document(chat.chatId)
 
-        Firebase.firestore.batch().apply{
+        Firebase.firestore.batch().apply {
             val newMessageRef = chatRef.collection("messages").document()
             //keeping timestamp consistent across chat and message without having to update chat with new message timestamp
             set(newMessageRef, message)
@@ -187,7 +192,7 @@ class MessagesDatabase {
                 chatRef,
                 mapOf(
                     "lastMessageText" to message.messageText,
-                    "lastMessageSenderId" to message.senderId,
+                    "lastMessageSenderIndex" to chat.userIds.indexOf(message.senderId),
                     "lastMessageTimestamp" to serverTimestamp()
                 )
             )
@@ -203,27 +208,30 @@ class MessagesDatabase {
      *
      * @param chat the chat to check database for
      */
-    suspend fun getChat(chat: Chat):Chat?{
-        try{
+    suspend fun getChat(chat: Chat): Chat? {
+        try {
             val snapshot = chatsRef
-                .whereArrayContains("userIds",chat.userIds[0])
+                .whereArrayContains("userIds", chat.userIds[0])
                 .get()
                 .await()
-            var resultingChats=snapshot.toObjects(Chat::class.java)
-            if(resultingChats.isNotEmpty()) {
+            var resultingChats = snapshot.toObjects(Chat::class.java)
+            if (resultingChats.isNotEmpty()) {
                 resultingChats = resultingChats.filter { it.userIds.contains(chat.userIds[1]) }
                 return resultingChats.firstOrNull()
             } else {
                 return null
             }
-        } catch (e:Exception){
-            Log.e("debug", "Could not get chat associated with two users. Make sure that's due to intentional logic. Error: ${e.localizedMessage}",e)
+        } catch (e: Exception) {
+            Log.e(
+                "debug",
+                "Could not get chat associated with two users. Make sure that's due to intentional logic. Error: ${e.localizedMessage}",
+                e
+            )
             return null
         }
 
 
     }
-
 
 
     /**
@@ -234,10 +242,10 @@ class MessagesDatabase {
      *
      * @param userId the id of the user whose chats are to be deleted
      */
-    suspend fun deleteUserChats(userId: String){
-        val userChats=getUserChats(userId)
-        for(chat in userChats){
-            if(!deleteMessages(chat)){
+    suspend fun deleteUserChats(userId: String) {
+        val userChats = getUserChats(userId)
+        for (chat in userChats) {
+            if (!deleteMessages(chat)) {
                 return
             }
             chatsRef.document(chat.chatId).delete()
@@ -252,14 +260,14 @@ class MessagesDatabase {
      * @param userId the id of the user whose chats to retrieve
      * @return a list of the user's chats, or, if none exist, an empty list
      */
-    suspend fun getUserChats (userId: String): List<Chat>{
-        return try{
+    suspend fun getUserChats(userId: String): List<Chat> {
+        return try {
             val snapshot = chatsRef
                 .whereArrayContains("userIds", userId)
                 .get()
                 .await()
             snapshot.toObjects(Chat::class.java)
-        } catch (e: Exception){
+        } catch (e: Exception) {
             Log.e("getUserChats", "Could not get user's chats: ${e.localizedMessage}", e)
             emptyList()
         }
@@ -272,31 +280,57 @@ class MessagesDatabase {
      *
      * @param chat the chat whose messages are to be deleted
      */
-    suspend fun deleteMessages(chat: Chat): Boolean{
+    suspend fun deleteMessages(chat: Chat): Boolean {
         val messagesRef = chatsRef
             .document(chat.chatId)
             .collection("messages")
-        try{
+        try {
             val snapshot = messagesRef.get().await()
 
-            if(snapshot.isEmpty){
+            if (snapshot.isEmpty) {
                 return true
             }
 
             val batch = Firebase.firestore.batch()
 
-            for (message in snapshot.documents){
+            for (message in snapshot.documents) {
                 batch.delete(message.reference)
             }
 
             batch.commit().await()
             return true
 
-        } catch (e: Exception){
+        } catch (e: Exception) {
             Log.e("deleteMessages", "Error deleting documents: ${e.localizedMessage}", e)
             return false
         }
     }
 
+    private val _chats = mutableStateListOf<Chat>()
     private val chatsRef = Firebase.firestore.collection("chats")
+
+    private var listener: ListenerRegistration? = null
+
+    init {
+        listener = chatsRef.addSnapshotListener { snapshots, error ->
+            if (error != null) {
+                return@addSnapshotListener
+            }
+
+            _chats.clear()
+
+            snapshots?.documents?.forEach { document ->
+
+                val chat = document.toObject(Chat::class.java)
+                if (chat != null) {
+                    _chats.add(chat)
+                }
+            }
+        }
+    }
+
+    fun removeListener(){
+        listener?.remove()
+    }
+
 }
