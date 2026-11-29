@@ -4,7 +4,6 @@ import android.net.Uri
 import android.os.Build
 import android.widget.Toast
 import androidx.annotation.RequiresApi
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -53,11 +52,7 @@ import androidx.compose.ui.Alignment
 import com.example.campsiteapp.data.DeviceIDs
 import java.time.Instant
 import java.time.ZoneOffset
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.getValue
 import com.example.campsiteapp.data.CampsitesDatabase
-import com.example.campsiteapp.model.Reservation
-import com.example.campsiteapp.model.ReservationDatabase
 
 /**
  * TODO: Move composable to view; redo controller to act like controller

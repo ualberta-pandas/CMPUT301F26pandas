@@ -36,11 +36,7 @@ import com.example.campsiteapp.controller.OwnerCampsiteController
 import com.example.campsiteapp.data.CampsitesDatabase
 import com.example.campsiteapp.data.DeviceIDs
 import com.example.campsiteapp.data.LotteryDatabase
-import com.example.campsiteapp.model.Campsite
-import com.example.campsiteapp.view.OwnerCampsiteListScreen
-import com.example.campsiteapp.view.LotteryOwnerScreen
-import com.example.campsiteapp.model.Lottery
-import com.example.campsiteapp.model.ReservationDatabase
+import com.example.campsiteapp.data.ReservationDatabase
 //import com.example.campsiteapp.controller.OwnerReservationsController
 
 
