@@ -27,6 +27,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -116,12 +117,18 @@ fun MessagesScreen(
                                 items = chats,
                                 key = { item -> item.chatId }
                             ) { chat ->
+//                                var otherUserIndex by remember {mutableStateOf(if (chat.userIds[0] != userDeviceId) 0 else 1)}
+//                                LaunchedEffect(
+//                                    chat.chatId
+//                                ) {
+//                                    otherUserIndex = if (chat.userIds[0] != userDeviceId) 0 else 1
+//                                }
 
-                                val otherUserIndex = if (chat.userIds[0] != userDeviceId) 0 else 1
-                                val lastMessageSenderName = if (chat.lastMessageSenderIndex == otherUserIndex)
-                                    chat.userNames[otherUserIndex]
-                                else
+                                var otherUserIndex = chat.getOtherUserIndex(userDeviceId)
+                                val lastMessageSenderName = if (chat.lastMessageSenderIndex == chat.getUserIndex(userDeviceId))
                                     "You"
+                                else
+                                    chat.userNames[chat.getOtherUserIndex(userDeviceId)]
 
                                 DisplayChatPreview(
                                     chat.userProfileImages[otherUserIndex],

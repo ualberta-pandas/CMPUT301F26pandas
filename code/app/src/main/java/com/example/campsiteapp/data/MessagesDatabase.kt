@@ -156,12 +156,21 @@ class MessagesDatabase{
             Log.d("debug", "chat accessed: id: ${getChat.chatId}")
             val updateRef = chatsRef.document(getChat.chatId)
             //keeping timestamp consistent across chat and message without having to update chat with new message timestamp
+            val lastMessageSenderIndex =
+                if (getChat.userIds[0]==userIds[0])
+                    getChat.lastMessageSenderIndex
+                else if (getChat.lastMessageSenderIndex==0)
+                    1
+                else
+                    0
+
             updateRef
                 .update(
                     mapOf(
                         "userIds" to userIds,
                         "userProfileImages" to profileImages,
-                        "userNames" to names
+                        "userNames" to names,
+                        "lastMessageSenderIndex" to lastMessageSenderIndex
                     )
                 )
                 .await()
