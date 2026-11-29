@@ -122,35 +122,37 @@ fun EntrantOfferView(
         CampsiteDetailsCard(
             modifier = Modifier.weight(1f),
             lottery = lottery,
-            ExitHandler = {}
+            ExitHandler = {
+                (context as? Activity)?.finish()
+            }
         )
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally)
-        ){
-            Text(
-                text = "Select Dates",
-                modifier = Modifier
-                    .border(1.dp, Color.Black, pill)
-                    .padding(horizontal = 12.dp, vertical = 4.dp),
-                fontSize = 13.sp
-            )
-
-            Text(
-                text = "Select Guest Count",
-                modifier = Modifier
-                    .border(1.dp, Color.Black, pill)
-                    .padding(horizontal = 12.dp, vertical = 4.dp),
-                fontSize = 13.sp
-            )
-        }
 
         val reservation = remember { mutableStateOf<Reservation?>(null) }
 
         if (hasOffer && !offerAccepted.value && !offerRejected.value){
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally)
+            ){
+                Text(
+                    text = "Select Dates",
+                    modifier = Modifier
+                        .border(1.dp, Color.Black, pill)
+                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                    fontSize = 13.sp
+                )
+
+                Text(
+                    text = "Select Guest Count",
+                    modifier = Modifier
+                        .border(1.dp, Color.Black, pill)
+                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                    fontSize = 13.sp
+                )
+            }
+
             AcceptRejectOffer(lottery, acceptUserOffer, rejectUserOffer,
                 offerAccepted = offerAccepted,
                 offerRejected = offerRejected,
@@ -284,7 +286,7 @@ fun DownloadOffer(
                 },
                 shape = pill,
                 modifier = Modifier
-                    .width(64.dp)
+                    .width(128.dp)
                     .padding(8.dp)
                     .height(40.dp)
             ) {
