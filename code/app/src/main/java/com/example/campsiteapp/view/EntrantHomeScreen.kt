@@ -92,8 +92,8 @@ class EntrantHomeScreen : ComponentActivity() {
                             EntrantOfferController.toggleOfferScreen(this@EntrantHomeScreen, lottery, hasOffer)
                         },
 
-                        openReservationDetailsScreen = {
-                            // TO-DO: toggle reservation screen
+                        openReservationDetailsScreen = { reservation ->
+                            EntrantCampsiteController.toggleReservationDetailsScreen(this@EntrantHomeScreen, reservation)
                         },
 
                         openPastReservationsScreen = {
@@ -116,7 +116,7 @@ fun EntrantHomeScreenView(
 
     context: Activity,
     openEntrantOfferScreen: (lottery: Lottery, hasOffer: Boolean) -> Unit,
-    openReservationDetailsScreen: () -> Unit,
+    openReservationDetailsScreen: (Reservation) -> Unit,
     openPastReservationsScreen: () -> Unit
 ) {
     var availableDates by remember { mutableStateOf("Select Dates") }
@@ -370,7 +370,7 @@ fun CounterView(
 fun DisplayBookingsAsCards(
     modifier: Modifier = Modifier,
     reservations: List<Reservation>,
-    onReservationEvent: () -> Unit,
+    onReservationEvent: (Reservation) -> Unit,
 ){
     /*
         the firestore document doesn't keep the serialized object, so
@@ -390,10 +390,7 @@ fun DisplayBookingsAsCards(
                 modifier = Modifier
                     .size(width = 350.dp, height = 170.dp)
                     .border(1.dp, Color.LightGray, RoundedCornerShape(14.dp))
-                    .clickable {
-                        // TODO
-                        onReservationEvent()
-                    }
+                    .clickable { onReservationEvent(reservation) }
             ) {
                 Column(
                     modifier = Modifier
