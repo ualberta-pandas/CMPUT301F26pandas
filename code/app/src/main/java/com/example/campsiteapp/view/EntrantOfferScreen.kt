@@ -7,11 +7,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.Download
@@ -21,13 +19,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.IntentCompat
-import com.example.campsiteapp.controller.EntrantCampsiteController
 import com.example.campsiteapp.controller.EntrantOfferController
 import com.example.campsiteapp.data.DeviceIDs
 import com.example.campsiteapp.model.Campsite
@@ -35,7 +30,9 @@ import com.example.campsiteapp.model.Lottery
 import com.example.campsiteapp.model.Reservation
 import com.example.campsiteapp.ui.theme.CampsiteAppTheme
 import com.example.campsiteapp.view.components.CampsiteDetailsCard
+import com.example.campsiteapp.view.components.DateRangeDialog
 import com.example.campsiteapp.view.components.EntrantScreenHeader
+import com.example.campsiteapp.view.components.GuestCountDialog
 
 private val pill = RoundedCornerShape(50)
 
@@ -136,21 +133,58 @@ fun EntrantOfferView(
                     .padding(horizontal = 16.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally)
             ){
+                var showPicker by remember { mutableStateOf(false) }
+                var showGuestCount by remember { mutableStateOf(false)}
+
+                var selectedDates by remember { mutableStateOf("Select Dates") }
+                var selectedCount by remember { mutableIntStateOf(0)}
+
+                val maxCount: Int = lottery.campsite.occupancy.toInt()
+
                 Text(
-                    text = "Select Dates",
+                    text = selectedDates,
                     modifier = Modifier
                         .border(1.dp, Color.Black, pill)
-                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                        .padding(horizontal = 12.dp, vertical = 4.dp)
+                        .clickable {
+                            showPicker = true
+                        },
                     fontSize = 13.sp
                 )
 
+                if (showPicker) {
+                    DateRangeDialog(
+                        startLimit = lottery.campsite.startDate,
+                        endLimit = lottery.campsite.endDate,
+                        onDismiss = { showPicker = false },
+                        onConfirm = { start, end -> selectedDates = "$start - $end" }
+                    )
+                }
+
                 Text(
-                    text = "Select Guest Count",
+                    text = if (selectedCount == 0) "Select Guest Count" else "Guest Count: $selectedCount",
                     modifier = Modifier
                         .border(1.dp, Color.Black, pill)
-                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                        .padding(horizontal = 12.dp, vertical = 4.dp)
+                        .clickable {
+                            showGuestCount = true
+                        },
+
                     fontSize = 13.sp
                 )
+
+                if (showGuestCount){
+                    GuestCountDialog(
+                        onDismiss = { showGuestCount = false},
+                        onCountChange = {
+                            selectedCount = it
+                            if (it > maxCount){
+                                selectedCount = maxCount
+                            }
+                        },
+                        count = selectedCount
+                    )
+                }
             }
 
             AcceptRejectOffer(lottery, acceptUserOffer, rejectUserOffer,
