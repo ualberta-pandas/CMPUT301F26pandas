@@ -111,6 +111,16 @@ fun ReservationDetailsView(
             ExitHandler = onBack,
         )
 
+        Button(
+            onClick = { confirming = true },
+            enabled = !cancelled,
+            shape = RoundedCornerShape(50),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC0392B), contentColor = Color.White),
+            modifier = Modifier.padding(16.dp),
+        ) {
+            Text(if (cancelled) "Cancelled" else "Cancel Reservation", fontSize = 20.sp)
+        }
+
         val onToggleChatScreen = {
             toggleChatScreen(context, "", lottery.ownerId)
         }
@@ -122,16 +132,6 @@ fun ReservationDetailsView(
             modifier = Modifier.padding(16.dp),
         ) {
             Text("Message Owner", fontSize = 20.sp)
-        }
-
-        Button(
-            onClick = { confirming = true },
-            enabled = !cancelled,
-            shape = RoundedCornerShape(50),
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC0392B), contentColor = Color.White),
-            modifier = Modifier.padding(16.dp),
-        ) {
-            Text(if (cancelled) "Cancelled" else "Cancel Reservation", fontSize = 20.sp)
         }
     }
 
