@@ -143,10 +143,10 @@ object EntrantCampsiteController {
      * are shown with just their campsite.
      */
     fun toggleReservationDetailsScreen(context: Context, reservation: Reservation) {
-        val lottery = lotteries.find { it.id == reservation.lotteryId } ?: Lottery(campsite = reservation.campsite)
+        val campsite = campsites.find { it.id == reservation.campsite.id }
         val intent = Intent(context, ReservationDetailsScreen::class.java)
         intent.putExtra("reservation", reservation)
-        intent.putExtra("lottery", lottery)
+        intent.putExtra("campsite", campsite)
         context.startActivity(intent)
     }
 

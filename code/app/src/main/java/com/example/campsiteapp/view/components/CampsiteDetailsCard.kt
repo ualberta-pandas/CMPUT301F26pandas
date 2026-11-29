@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.campsiteapp.model.Campsite
 import com.example.campsiteapp.model.Lottery
 
 
@@ -31,10 +32,10 @@ private val pill = RoundedCornerShape(50)
 @Composable
 fun CampsiteDetailsCard(
     modifier: Modifier,
-    lottery: Lottery,
+    campsite: Campsite,
     ExitHandler: () -> Unit
 ){
-    val campsite = lottery.campsite
+
     Column(modifier = modifier) {
         Row(
             modifier = Modifier
@@ -42,19 +43,10 @@ fun CampsiteDetailsCard(
                 .padding(horizontal = 16.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            lottery.let { // if the lottery is not nan then show this
-                Text(
-                    text = "${lottery.lotteryStartDate} - ${lottery.lotteryEndDate}",
-                    modifier = Modifier
-                        .border(1.dp, Color.Black, pill)
-                        .padding(horizontal = 12.dp, vertical = 4.dp),
-                    fontSize = 13.sp
-                )
-            }
+
 
             Spacer(modifier = Modifier.width(5.dp))
 
-            lottery.let {
                 Text(
                     text = "Guest Count: ${campsite.occupancy.toInt()}",
                     modifier = Modifier
@@ -63,7 +55,6 @@ fun CampsiteDetailsCard(
                     fontSize = 12.sp
                 )
             }
-        }
 
         Row(
             modifier = Modifier
@@ -86,12 +77,14 @@ fun CampsiteDetailsCard(
             "0.0"
         }
 
+        val campsiteRating = if (averageRating=="0.0") "No ratings yet" else "$averageRating/5"
+
         Text(
             text = """
                 ${campsite.name}
                 ${campsite.location}
                 ${campsite.occupancy} people maximum occupancy
-                $averageRating/5 ★
+                $campsiteRating ★
             """.trimIndent(),
             fontSize = 12.sp,
 

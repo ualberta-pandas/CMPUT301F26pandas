@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.IntentCompat
 import com.example.campsiteapp.controller.EntrantCampsiteController
+import com.example.campsiteapp.model.Campsite
 import com.example.campsiteapp.model.Lottery
 import com.example.campsiteapp.model.Reservation
 import com.example.campsiteapp.ui.theme.CampsiteAppTheme
@@ -51,8 +52,8 @@ class ReservationDetailsScreen : ComponentActivity() {
         enableEdgeToEdge()
 
         val reservation = IntentCompat.getSerializableExtra(intent, "reservation", Reservation::class.java)
-        val lottery = IntentCompat.getSerializableExtra(intent, "lottery", Lottery::class.java)
-        if (reservation == null || lottery == null) {
+        val campsite = IntentCompat.getSerializableExtra(intent, "campsite", Campsite::class.java)
+        if (reservation == null || campsite == null) {
             finish()
             return
         }
@@ -61,7 +62,7 @@ class ReservationDetailsScreen : ComponentActivity() {
             CampsiteAppTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     ReservationDetailsView(
-                        lottery = lottery,
+                        campsite = campsite,
                         onCancel = { EntrantCampsiteController.cancelReservation(reservation) },
                         onBack = ::finish,
                         context = this,
@@ -82,7 +83,7 @@ class ReservationDetailsScreen : ComponentActivity() {
  */
 @Composable
 fun ReservationDetailsView(
-    lottery: Lottery,
+    campsite: Campsite,
     onCancel: () -> Unit,
     onBack: () -> Unit,
     context: Activity,
@@ -106,7 +107,7 @@ fun ReservationDetailsView(
 
         CampsiteDetailsCard(
             modifier = Modifier.weight(1f),
-            lottery = lottery,
+            campsite = campsite,
             ExitHandler = onBack,
         )
 
