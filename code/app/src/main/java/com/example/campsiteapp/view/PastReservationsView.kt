@@ -108,8 +108,11 @@ private fun ReservationCard(reservation: Reservation, deviceID: String) {
             fontSize = 12.sp,
             color = if (reservation.status == ReservationStatus.COMPLETED) Color.Gray else Color.Red,
         )
-        val averageRating = if(campsite.ratingCount>0){
-            "%.1f".format(campsite.ratingSum.toDouble()/campsite.ratingCount)
+
+
+
+        val averageRating = if(reservation.campsite.ratingCount>0){
+            "%.1f".format(reservation.campsite.ratingSum.toDouble()/reservation.campsite.ratingCount)
         }else{
             "0.0"
         }
