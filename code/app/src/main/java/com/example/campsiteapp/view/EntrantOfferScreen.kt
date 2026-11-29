@@ -11,7 +11,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -25,7 +24,6 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.IntentCompat
 import com.example.campsiteapp.controller.EntrantOfferController
 import com.example.campsiteapp.data.DeviceIDs
-import com.example.campsiteapp.model.Campsite
 import com.example.campsiteapp.model.Lottery
 import com.example.campsiteapp.model.Reservation
 import com.example.campsiteapp.ui.theme.CampsiteAppTheme
@@ -44,7 +42,6 @@ class EntrantOfferScreen : ComponentActivity() {
         // TODO: get these from your controllers / intent
         val lottery = IntentCompat.getSerializableExtra(intent, "lottery", Lottery::class.java)
             ?: error("EntrantOfferScreen needs a lottery extra")
-        val campsite = lottery.campsite
         val hasOffer = intent.getBooleanExtra("hasOffer", false)
 
         setContent {
@@ -60,8 +57,8 @@ class EntrantOfferScreen : ComponentActivity() {
                         hasOffer = hasOffer,
                         deviceId = deviceId,
 
-                        acceptUserOffer = {deviceId, lottery ->
-                            EntrantOfferController.entrantAcceptOfferHandler(deviceId, lottery)
+                        acceptUserOffer = {deviceId, lottery, startDate, endDate ->
+                            EntrantOfferController.entrantAcceptOfferHandler(deviceId, lottery, startDate, endDate)
 
                             // TODO: Controller here to accept the user offer
                         },
@@ -91,17 +88,18 @@ fun EntrantOfferView(
     hasOffer: Boolean,
     deviceId: String,
 
-    acceptUserOffer: (deviceId: String, lottery: Lottery) -> Reservation,
+    acceptUserOffer: (deviceId: String, lottery: Lottery, startDate: String, endDate: String) -> Reservation,
     rejectUserOffer: (deviceId: String, lottery: Lottery) -> Unit,
     downloadUserOffer: (deviceId: String, reservation: Reservation) -> Unit,
 
     modifier: Modifier = Modifier
 ) {
 
-    var entrantSearch by remember { mutableStateOf("") }
-    var menuOpen by remember { mutableStateOf(false) }
     val offerAccepted = remember { mutableStateOf(false) }
     val offerRejected = remember { mutableStateOf(false) }
+
+    var startDate by remember { mutableStateOf("") }
+    var endDate by remember { mutableStateOf("") }
 
     Column(
         modifier = modifier.fillMaxSize()
@@ -120,7 +118,7 @@ fun EntrantOfferView(
             modifier = Modifier.weight(1f),
             lottery = lottery,
             ExitHandler = {
-                (context as? Activity)?.finish()
+                context.finish()
             }
         )
 
@@ -157,7 +155,11 @@ fun EntrantOfferView(
                         startLimit = lottery.campsite.startDate,
                         endLimit = lottery.campsite.endDate,
                         onDismiss = { showPicker = false },
-                        onConfirm = { start, end -> selectedDates = "$start - $end" }
+                        onConfirm = { start, end ->
+                            startDate = start
+                            endDate = end
+                            selectedDates = "$start - $end"
+                        }
                     )
                 }
 
@@ -191,7 +193,9 @@ fun EntrantOfferView(
                 offerAccepted = offerAccepted,
                 offerRejected = offerRejected,
                 deviceId = deviceId,
-                reservation = reservation
+                reservation = reservation,
+                startDate = startDate,
+                endDate = endDate,
                 )
         }
 
@@ -209,13 +213,14 @@ fun EntrantOfferView(
 @Composable
 fun AcceptRejectOffer(
     lottery: Lottery,
-    acceptUserOffer: (String, Lottery) -> Reservation,
+    acceptUserOffer: (deviceId: String, lottery: Lottery, startDate: String, endDate: String) -> Reservation,
     rejectUserOffer: (String, Lottery) -> Unit,
 
     offerAccepted: MutableState<Boolean>,
     offerRejected: MutableState<Boolean>,
     reservation: MutableState<Reservation?>,
-
+    startDate: String,
+    endDate: String,
     deviceId: String
 ){
     Row(
@@ -241,7 +246,7 @@ fun AcceptRejectOffer(
             onClick = {
                 offerAccepted.value = true
                 offerRejected.value = false
-                reservation.value = acceptUserOffer(deviceId, lottery)
+                reservation.value = acceptUserOffer(deviceId, lottery, startDate, endDate)
             },
             shape = pill,
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB5C7BE)),
