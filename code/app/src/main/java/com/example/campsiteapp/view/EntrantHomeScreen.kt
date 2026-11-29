@@ -112,6 +112,11 @@ class EntrantHomeScreen : ComponentActivity() {
                             context.startActivity(Intent(context, PastReservationsScreen::class.java))
                         },
 
+                        openMessages = {
+                            EntrantCampsiteController.toggleMessagesScreen(this@EntrantHomeScreen, deviceId)
+                        },
+
+
                         context = this@EntrantHomeScreen,
                     )
                 }
@@ -129,7 +134,8 @@ fun EntrantHomeScreenView(
     context: Activity,
     openEntrantOfferScreen: (lottery: Lottery, hasOffer: Boolean) -> Unit,
     openReservationDetailsScreen: (Reservation) -> Unit,
-    openPastReservationsScreen: () -> Unit
+    openPastReservationsScreen: () -> Unit,
+    openMessages: () -> Unit
 ) {
     var availableDates by remember { mutableStateOf("Select Dates") }
     var guestCount by remember { mutableIntStateOf(0) }
@@ -319,6 +325,7 @@ fun EntrantHomeScreenView(
             )
 
             IconButton(onClick = {
+               openMessages()
             }) {
                 Icon(
                     imageVector = Icons.Outlined.ChatBubbleOutline,
