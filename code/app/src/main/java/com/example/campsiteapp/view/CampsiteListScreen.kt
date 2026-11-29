@@ -108,11 +108,10 @@ class CampsiteListScreen : ComponentActivity() {
                             toggleSearchResultsScreen(this@CampsiteListScreen, newSearch)
                             finish()
                         },
-                        onLotteryClick = {lotteryId ->
-                            toggleCampsiteDetailsScreen(this@CampsiteListScreen, lotteryId)
-                            finish()
-                        },
 
+                        toggleCampsiteDetailsScreen = { campsite ->
+                            EntrantCampsiteController.toggleCampsiteDetailsScreen(this@CampsiteListScreen, campsite)
+                        },
                         deviceId = deviceId,
 
                         campsites = EntrantCampsiteController.getResultsBySearch(searchResult),
@@ -135,7 +134,7 @@ class CampsiteListScreen : ComponentActivity() {
 fun CampsiteListView(
     modifier: Modifier = Modifier,
     updateByUserSearch: (search: Quad<String, String, String, String>) -> Unit,
-    onLotteryClick: (String) -> Unit,
+    toggleCampsiteDetailsScreen: (Campsite)-> Unit,
 
     deviceId: String,
 
@@ -358,7 +357,8 @@ fun CampsiteListView(
 
         DisplayCampsitesAsCards(
             Modifier, campsites = campsites,
-            deviceId = deviceId
+            deviceId = deviceId,
+            toggleCampsiteDetailsScreen
             )
 
 

@@ -70,15 +70,62 @@ import com.example.campsiteapp.data.DeviceIDs
 import com.example.campsiteapp.model.Quad
 import com.example.campsiteapp.view.components.CampsiteDetailsCard
 import com.example.campsiteapp.view.components.EntrantScreenHeader
+import com.google.firebase.Firebase
+import com.google.firebase.firestore.firestore
+import kotlinx.coroutines.tasks.await
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 private val pill = RoundedCornerShape(50)
+
+enum class ActionState {
+    CANCEL_RESERVATION,  // user has a reservation here
+    LEAVE,               // user is on the waitlist
+    JOIN,                // lottery is open
+    FULL,                // lottery is full
+    ENDED,               // lottery time is over
+    NO_LOTTERY           // no lottery for this campsite
+}
+
+private fun parseDate(text: String): LocalDate? {
+    for (pattern in listOf("yyyy-MM-dd", "dd/MM/yyyy")) {
+        try {
+            return LocalDate.parse(text.trim(), DateTimeFormatter.ofPattern(pattern))
+        } catch (e: Exception) { }
+    }
+    return null
+}
+
+private suspend fun hasReservation(campsiteId: String, deviceId: String): Boolean {
+    return try {
+        val result = Firebase.firestore.collection("reservations")
+            .whereEqualTo("campsite.id", campsiteId)
+            .whereEqualTo("entrantId", deviceId)
+            .limit(1)
+            .get()
+            .await()
+        !result.isEmpty
+    } catch (e: Exception) {
+        false
+    }
+}
+
+private suspend fun findActionState(campsite: Campsite, lottery: Lottery, deviceId: String): ActionState {
+    if (hasReservation(campsite.id, deviceId)) return ActionState.CANCEL_RESERVATION
+    if (lottery.id.isBlank()) return ActionState.NO_LOTTERY
+    if (verifyUserOnWaitlist(lottery, deviceId)) return ActionState.LEAVE
+
+    val endDate = parseDate(lottery.lotteryEndDate)
+    if (endDate != null && endDate.isBefore(LocalDate.now())) return ActionState.ENDED
+    if (lottery.isFull()) return ActionState.FULL
+    return ActionState.JOIN
+}
 
 class CampsiteDetailsScreen : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        // TODO: get these from your controllers / intent
         val campsite = IntentCompat.getSerializableExtra(intent, "campsite", Campsite::class.java)
         val lottery = IntentCompat.getSerializableExtra(intent, "lottery", Lottery::class.java)
 
@@ -89,35 +136,38 @@ class CampsiteDetailsScreen : ComponentActivity() {
 
         setContent {
             val context = LocalContext.current
+
             val deviceId by produceState(initialValue = "") {
                 value = DeviceIDs(context).fetchDeviceId() ?: ""
             }
 
+            val actionState by produceState<ActionState?>(initialValue = null, deviceId) {
+                if (deviceId.isNotEmpty()) {
+                    value = findActionState(campsite, lottery, deviceId)
+                }
+            }
+
             CampsiteAppTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    if (deviceId.isNotEmpty()) CampsiteView(
-                        campsiteSelection = campsite,
-                        lottery = lottery,
-                        userOnWaitlist = {
-                            verifyUserOnWaitlist(lottery, deviceId)
-                        },
-                        waitlistSelectionClick = { userOnWaitList ->
-                            if (!userOnWaitList) {
-                                addEntrantToWaitlist(lottery, deviceId)
-                            } else {
-                                removeEntrantFromWaitlist(lottery, deviceId)
-                            }
-                        },
-
-                        updateByUserSearch = {search ->
-                            toggleSearchResultsScreen(this@CampsiteDetailsScreen, search)
-                        },
-
-                        onBack = { finish() },
-                        context = this@CampsiteDetailsScreen,
-
-                        modifier = Modifier.padding(innerPadding)
-                    )
+                    val startState = actionState
+                    if (deviceId.isNotEmpty() && startState != null) {
+                        CampsiteView(
+                            campsiteSelection = campsite,
+                            lottery = lottery,
+                            startState = startState,
+                            onJoin = { addEntrantToWaitlist(lottery, deviceId) },
+                            onLeave = { removeEntrantFromWaitlist(lottery, deviceId) },
+                            onCancelReservation = {
+                                // TODO: cancel the reservation later
+                            },
+                            updateByUserSearch = { search ->
+                                toggleSearchResultsScreen(this@CampsiteDetailsScreen, search)
+                            },
+                            onBack = { finish() },
+                            context = this@CampsiteDetailsScreen,
+                            modifier = Modifier.padding(innerPadding)
+                        )
+                    }
                 }
             }
         }
@@ -128,22 +178,24 @@ class CampsiteDetailsScreen : ComponentActivity() {
 fun CampsiteView(
     campsiteSelection: Campsite,
     lottery: Lottery,
-
-    userOnWaitlist: () -> Boolean,
-    waitlistSelectionClick: (userOnWaitlist: Boolean) -> Unit,
+    startState: ActionState,
+    onJoin: () -> Unit,
+    onLeave: () -> Unit,
+    onCancelReservation: () -> Unit,
     onBack: () -> Unit,
-
     updateByUserSearch: (search: Quad<String, String, String, String>) -> Unit,
     context: Activity,
-
     modifier: Modifier = Modifier
 ) {
+    var state by remember { mutableStateOf(startState) }
 
-    var onWaitlist by remember { mutableStateOf(userOnWaitlist()) }
+    // the states where the button is only a message
+    val readOnly = state == ActionState.FULL ||
+            state == ActionState.ENDED ||
+            state == ActionState.NO_LOTTERY
 
     Column(
-        modifier = modifier.fillMaxSize()
-            .padding(top = 5.dp),
+        modifier = modifier.fillMaxSize().padding(top = 5.dp),
         verticalArrangement = Arrangement.Top
     ) {
         Spacer(modifier = Modifier.height(5.dp))
@@ -171,30 +223,48 @@ fun CampsiteView(
                     .padding(horizontal = 12.dp, vertical = 4.dp)
             )
 
-
             Button(
-                onClick = { waitlistSelectionClick(onWaitlist); onWaitlist = !onWaitlist },
-                enabled = onWaitlist || !lottery.isFull(),
+                onClick = {
+                    when (state) {
+                        ActionState.JOIN -> { onJoin(); state = ActionState.LEAVE }
+                        ActionState.LEAVE -> { onLeave(); state = ActionState.JOIN }
+                        ActionState.CANCEL_RESERVATION -> onCancelReservation()
+                        else -> { }   // read-only states do nothing
+                    }
+                },
+                enabled = !readOnly,
                 shape = pill,
-                colors = if (onWaitlist) {
-                    ButtonDefaults.buttonColors(
+                colors = when (state) {
+                    ActionState.JOIN -> ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFFB5C7BE),
+                        contentColor = Color(0xFF2F5240)
+                    )
+                    ActionState.LEAVE, ActionState.CANCEL_RESERVATION -> ButtonDefaults.buttonColors(
                         containerColor = Color(0xFFC0392B),
                         contentColor = Color.White
                     )
-                } else {
-                    ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFFB5C7BE),
-                        contentColor = Color(0xFF2F5240)
+                    else -> ButtonDefaults.buttonColors(
+                        disabledContainerColor = Color(0xFFD9D9D9),
+                        disabledContentColor = Color(0xFF555555)
                     )
                 },
                 modifier = Modifier.padding(16.dp)
             ) {
-                Text(if (onWaitlist) "Leave Waitlist" else "Join Waitlist", fontSize = 20.sp)
+                Text(
+                    text = when (state) {
+                        ActionState.JOIN -> "Join Waitlist"
+                        ActionState.LEAVE -> "Leave Waitlist"
+                        ActionState.CANCEL_RESERVATION -> "Cancel Reservation"
+                        ActionState.FULL -> "Lottery Full"
+                        ActionState.ENDED -> "Lottery Ended"
+                        ActionState.NO_LOTTERY -> "No Active Lottery"
+                    },
+                    fontSize = 20.sp
+                )
             }
         }
     }
 }
-
 /*
 @Preview(showBackground = true)
 @Composable

@@ -38,7 +38,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.platform.LocalContext
 import com.example.campsiteapp.controller.LotteryController
-import com.example.campsiteapp.controller.OwnerReservationsController
 import com.example.campsiteapp.data.CampsitesDatabase
 import com.example.campsiteapp.data.DeviceIDs
 import com.example.campsiteapp.data.LotteryDatabase
@@ -52,7 +51,6 @@ import com.example.campsiteapp.model.ReservationDatabase
 fun OwnerHomeScreen(
     campsitesDatabase: CampsitesDatabase,
     lotteryDatabase: LotteryDatabase,
-    reservationController: OwnerReservationsController,
     onBack: () -> Unit,
     deviceId: String
 ){
@@ -77,15 +75,7 @@ fun OwnerHomeScreen(
             ) { Text("<-") }
             Text(text = "My Campsites")
 
-            IconButton(onClick = {
 
-                context.startActivity(Intent(context, NotificationsActivity::class.java))
-            }) {
-                Icon(
-                    imageVector = Icons.Default.Notifications,
-                    contentDescription = "Notifications"
-                )
-            }
         }
 
         SecondaryTabRow(
@@ -132,12 +122,6 @@ fun OwnerHomeScreen(
                 onCreateLottery = { lotteryController.createLottery(it) },
                 onUpdateLottery = { lotteryController.updateLottery(it) }
             )
-            2 -> if (deviceId.isNotEmpty()) OwnerReservationsList().ReservationsList(
-                activeReservations = reservationController.getReservationsById(deviceId),
-                pasReservations = reservationController.getPastReservationsById(deviceId),
-                cancelledReservations = reservationController.getCancelledReservationsById(deviceId)
-            )
-
 
         }
 }}

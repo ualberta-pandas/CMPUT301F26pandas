@@ -1,25 +1,23 @@
 package com.example.campsiteapp.controller
 
 import com.example.campsiteapp.model.Lottery
-import com.example.campsiteapp.data.LotteryDatabase
-
+import com.google.firebase.Firebase
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.firestore
 
 object EntrantWaitlistController {
-    /**
-        Calls for the device_id and adds the entrant to the specific lottery
-     **/
-
-    private var lotteryDatabase: LotteryDatabase = LotteryDatabase()
 
     fun addEntrantToWaitlist(lottery: Lottery, deviceId: String) {
-        lottery.waitlist.add(deviceId)
-        lotteryDatabase.updateLottery(lottery);
+        Firebase.firestore.collection("lotteries").document(lottery.id)
+            .update("waitlist", FieldValue.arrayUnion(deviceId))
+        if (!lottery.waitlist.contains(deviceId)) lottery.waitlist.add(deviceId)
     }
 
     fun removeEntrantFromWaitlist(lottery: Lottery?, deviceId: String) {
         if (lottery == null) return
+        Firebase.firestore.collection("lotteries").document(lottery.id)
+            .update("waitlist", FieldValue.arrayRemove(deviceId))
         lottery.waitlist.remove(deviceId)
-        lotteryDatabase.updateLottery(lottery)
     }
 
     fun verifyUserOnWaitlist(lottery: Lottery?, deviceId: String): Boolean {

@@ -116,17 +116,25 @@ object EntrantCampsiteController {
         context.startActivity(intent)
     }
 
-    fun toggleCampsiteDetailsScreen(context: Context, lotteryId: String){
+    private fun toDate(text: String): LocalDate =
+        runCatching { LocalDate.parse(text.trim(), DateTimeFormatter.ofPattern("yyyy-MM-dd")) }
+            .recoverCatching { LocalDate.parse(text.trim(), DateTimeFormatter.ofPattern("dd/MM/yyyy")) }
+            .getOrDefault(LocalDate.MIN)
+
+    fun toggleCampsiteDetailsScreen(context: Context, campsite: Campsite) {
+        val campsiteLotteries = lotteries.filter { it.campsite.id == campsite.id }
+
+        // prefer an active lottery (newest first); otherwise the newest one that ended
+        val lottery: Lottery =
+            campsiteLotteries
+                .filter { !toDate(it.lotteryEndDate).isBefore(LocalDate.now()) }
+                .maxByOrNull { toDate(it.lotteryStartDate) }
+                ?: campsiteLotteries.maxByOrNull { toDate(it.lotteryStartDate) }
+                ?: Lottery(campsite = campsite)   // never had a lottery
+
         val intent = Intent(context, CampsiteDetailsScreen::class.java)
-
-        val lottery: Lottery? = lotteries.firstOrNull{ it.id == lotteryId }
-
-        if (lottery == null){
-            return Unit
-        }
-
+        intent.putExtra("campsite", campsite)
         intent.putExtra("lottery", lottery)
-        intent.putExtra("campsite", lottery.campsite)
         context.startActivity(intent)
     }
 

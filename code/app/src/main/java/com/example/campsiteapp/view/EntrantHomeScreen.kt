@@ -487,7 +487,8 @@ fun DisplayBookingsAsCards(
 fun DisplayCampsitesAsCards(
     modifier: Modifier = Modifier,
     campsites: List<Campsite>,
-    deviceId: String
+    deviceId: String,
+    toggleCampsiteDetailsScreen: (Campsite) -> Unit
 ) {
     Column(
         modifier = modifier.fillMaxSize(),
@@ -495,16 +496,25 @@ fun DisplayCampsitesAsCards(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         campsites.forEach { campsite ->
-            CampsiteCard(campsite, deviceId)
+            CampsiteCard(campsite, deviceId, toggleCampsiteDetailsScreen)
             Spacer(modifier = Modifier.height(12.dp))
         }
     }
 }
 
+private fun parseLotteryDate(text: String): LocalDate? {
+    for (pattern in listOf("yyyy-MM-dd", "dd/MM/yyyy")) {
+        try {
+            return LocalDate.parse(text.trim(), DateTimeFormatter.ofPattern(pattern))
+        } catch (e: Exception) { }
+    }
+    return null
+}
+
 suspend fun getCampsiteStatus(campsite: Campsite, deviceId: String): Pair<String, Color>? {
     val db = FirebaseFirestore.getInstance()
 
-    // 1. Check reservations made by this device for this campsite
+    // 1. Reservation made by this device for this campsite
     val reservationDoc = db.collection("reservations")
         .whereEqualTo("campsite.id", campsite.id)
         .whereEqualTo("entrantId", deviceId)
@@ -515,55 +525,51 @@ suspend fun getCampsiteStatus(campsite: Campsite, deviceId: String): Pair<String
         .firstOrNull()
 
     if (reservationDoc != null) {
-        val startDateText = runCatching {
-            LocalDate.parse(campsite.startDate, DateTimeFormatter.ofPattern("yyyy-MM-dd"))
-        }.recoverCatching {
-            LocalDate.parse(campsite.startDate, DateTimeFormatter.ofPattern("dd/MM/yyyy"))
-        }.map {
-            it.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
-        }.getOrDefault(campsite.startDate)
+        val startDateText = parseLotteryDate(campsite.startDate)
+            ?.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+            ?: campsite.startDate
 
-        return Pair(
-            "Booked - Cancel Before $startDateText",
-            Color(0xFFB5C7BE)
-        )
+        return Pair("Booked - Cancel Before $startDateText", Color(0xFFB5C7BE))
     }
 
-    // 2. Check lotteries for this campsite
-    val lottery = db.collection("lotteries")
+    // 2. All lotteries of this campsite, then pick the one to show:
+    //    the newest active one, otherwise the newest one that ended
+    val lotteries = db.collection("lotteries")
         .whereEqualTo("campsite.id", campsite.id)
-        .limit(1)
         .get()
         .await()
-        .documents
-        .firstOrNull()
-        ?.toObject(Lottery::class.java)
+        .toObjects(Lottery::class.java)
 
-    if (lottery != null) {
-        val endDate = runCatching {
-            LocalDate.parse(lottery.bookingEndDate, DateTimeFormatter.ofPattern("yyyy-MM-dd"))
-        }.recoverCatching {
-            LocalDate.parse(lottery.bookingEndDate, DateTimeFormatter.ofPattern("dd/MM/yyyy"))
-        }.getOrNull()
+    val today = LocalDate.now()
 
-        val endDateText = endDate?.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
-            ?: lottery.bookingEndDate
+    val lottery = lotteries
+        .filter { (parseLotteryDate(it.lotteryEndDate) ?: LocalDate.MIN) >= today }
+        .maxByOrNull { parseLotteryDate(it.lotteryStartDate) ?: LocalDate.MIN }
+        ?: lotteries.maxByOrNull { parseLotteryDate(it.lotteryStartDate) ?: LocalDate.MIN }
 
-        val isExpired = endDate != null && endDate.isBefore(LocalDate.now())
-        val isFull = lottery.isFull()
-
-        return when {
-            isExpired -> Pair("Expired", Color(0xFFE57373))   // red
-            isFull -> Pair("Full", Color(0xFFFFB74D))         // orange
-            else -> Pair("Active - Enter Before $endDateText", Color(0xFFB5C7BE))
-        }
+    // 3. No lottery at all
+    if (lottery == null) {
+        return Pair("No Active Lottery", Color(0xFFD9D9D9))
     }
 
-    return null
+    // 4. User is already on the waitlist
+    if (lottery.waitlist.contains(deviceId)) {
+        return Pair("Entered lottery - on waitlist", Color(0xFFE6DDB0))
+    }
+
+    val endDate = parseLotteryDate(lottery.lotteryEndDate)
+    val endDateText = endDate?.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+        ?: lottery.lotteryEndDate
+
+    return when {
+        endDate != null && endDate.isBefore(today) -> Pair("Lottery Ended", Color(0xFFE57373))
+        lottery.isFull() -> Pair("Lottery Full", Color(0xFFFFB74D))
+        else -> Pair("Active - Enter Before $endDateText", Color(0xFFB5C7BE))
+    }
 }
 
 @Composable
-fun CampsiteCard(campsite: Campsite, deviceId: String) {
+fun CampsiteCard(campsite: Campsite, deviceId: String, toggleCampsiteDetailsScreen: (Campsite) -> Unit) {
 
     var status by remember(campsite.id, deviceId) {
         mutableStateOf<Pair<String, Color>?>(null)
@@ -586,6 +592,11 @@ fun CampsiteCard(campsite: Campsite, deviceId: String) {
             .width(350.dp)
             .heightIn(min = 170.dp)
             .border(1.dp, Color.LightGray, RoundedCornerShape(14.dp))
+            .clickable(
+
+                onClick = {toggleCampsiteDetailsScreen(campsite)}
+
+            )
     ) {
         Column(
             modifier = Modifier.padding(16.dp, 12.dp)
