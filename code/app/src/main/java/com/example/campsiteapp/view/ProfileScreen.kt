@@ -6,16 +6,19 @@ Outstanding issues:
  */
 package com.example.campsiteapp.view
 
+import android.content.Intent
 import android.net.Uri
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,20 +32,18 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Mail
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -56,12 +57,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.campsiteapp.data.ProfileDatabase
 import kotlinx.coroutines.launch
 import com.example.campsiteapp.model.User
@@ -71,7 +74,8 @@ import com.example.campsiteapp.view.components.CustomPopup
 import com.example.campsiteapp.view.components.ProfilePicture
 import com.example.campsiteapp.view.components.ProfilePictureOptionButton
 import com.example.campsiteapp.view.components.TopAppBarButton
-import kotlin.text.contains
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 enum class  ProfileScreenState {
     /**
@@ -151,7 +155,7 @@ fun ProfileScreen(
     var openDeletionConfirmation by remember { mutableStateOf(false) }
     var viewGuidelines by remember { mutableStateOf(false) }
     var showImagePicker by remember { mutableStateOf(false) }
-
+    var showNoNameGivenPopup by remember { mutableStateOf(false) }
 
     val imageUploadService = remember {
         ImageUploadService()
@@ -171,9 +175,6 @@ fun ProfileScreen(
     //State and related variables must be determined inside LaunchedEffect so they are decided before rendering something other than LOADING screen
     LaunchedEffect(key1 = true) {
         val getProfile: User?  = profileDatabase.getProfile(targetProfileDeviceId ?: deviceId)
-        Log.d("debug","deviceId: $deviceId")
-
-        Log.d("debug","got profile: ${getProfile?.deviceId ?:"null"}")
 
         currentProfileScreenState = if (targetProfileDeviceId != null){
             // Display messaging option if is someone else's profile (something is passed in for profile)
@@ -186,27 +187,52 @@ fun ProfileScreen(
             ProfileScreenState.CREATEPROMPT
         }
         profileToDisplay = getProfile?: blankUser
-    }
 
-    if ((targetProfileDeviceId==null)&&(role!=null)){
-        if(!profileToDisplay.roles.contains(role)){
-            profileToDisplay.roles.add(role)
-            blankUser.roles.add(role)
+        if ((targetProfileDeviceId==null)&&(role!=null)){
+            if(!profileToDisplay.roles.contains(role)){
+                profileToDisplay.roles.add(role)
+                blankUser.roles.add(role)
+            }
         }
     }
 
-    Log.d("profile", "profile screen state $currentProfileScreenState")
+    var imageToDisplay by remember { mutableStateOf(profileToDisplay.profileImage) }
 
+
+    when (currentProfileScreenState) {
+    ProfileScreenState.CREATEPROMPT -> {
+        profileScreenMode = "You have no profile."
+    }
+    ProfileScreenState.EDIT -> {
+        profileScreenMode = "Edit Profile"
+    }
+    ProfileScreenState.VIEW -> {
+        imageToDisplay = profileToDisplay.profileImage
+        profileScreenMode = "${profileToDisplay.name}'s Profile"
+    }
+    ProfileScreenState.LOADING -> {
+        profileScreenMode = ""
+    }
+    ProfileScreenState.VIEWOWN -> {
+        profileScreenMode = "My Profile"
+    }
+    ProfileScreenState.CREATE -> {
+        profileScreenMode = "Create Profile"
+    }
+    ProfileScreenState.MESSAGE -> {
+        profileScreenMode = ""
+    }
+}
 
     //All composables are below
     when (currentProfileScreenState){
         ProfileScreenState.MESSAGE -> {
             val otherUserId = profileToDisplay.deviceId
-            ChatScreen(
-                { currentProfileScreenState = ProfileScreenState.VIEW },
-                deviceId,
-                otherUserId
-            )
+            val intent = Intent(LocalContext.current, MessagesActivity::class.java)
+                intent.putExtra("DEVICE_ID", deviceId)
+                intent.putExtra("TARGET_DEVICE_ID", otherUserId)
+            context.startActivity(intent)
+            currentProfileScreenState = ProfileScreenState.VIEW
         }
         else -> {
             Box (
@@ -214,22 +240,17 @@ fun ProfileScreen(
                     .fillMaxSize()
                     .imePadding()
             ){
-                var imageToDisplay by remember { mutableStateOf("") }
                 Scaffold(
                     topBar = {
                         CenterAlignedTopAppBar(
                             title = {
-                                if (!((currentProfileScreenState == ProfileScreenState.CREATEPROMPT) || (currentProfileScreenState == ProfileScreenState.LOADING))) {
-                                    Text(profileScreenMode)
-                                }
+                                Text(profileScreenMode)
                             },
                             navigationIcon = {
                                 TopAppBarButton(
                                     {
-                                        Log.d("debug", "clicked back button")
                                         when (currentProfileScreenState) {
                                             ProfileScreenState.CREATE -> {
-                                                profileScreenMode = "Create Profile"
                                                 currentProfileScreenState =
                                                     ProfileScreenState.CREATEPROMPT
                                             }
@@ -238,7 +259,6 @@ fun ProfileScreen(
                                                 newUserEmail = profileToDisplay.email
                                                 newUserPhoneNumber = profileToDisplay.phone
                                                 imageToDisplay = profileToDisplay.profileImage
-                                                profileScreenMode = "My Profile"
                                                 currentProfileScreenState =
                                                     ProfileScreenState.VIEWOWN
                                             }
@@ -270,7 +290,7 @@ fun ProfileScreen(
                                         },
                                         Color.DarkGray,
                                         Color.White,
-                                        Icons.AutoMirrored.Default.Message,
+                                        Icons.Default.Mail,
                                         "Message button"
                                     )
                                 } else if (currentProfileScreenState == ProfileScreenState.VIEWOWN) {
@@ -280,7 +300,6 @@ fun ProfileScreen(
                                             newUserEmail = profileToDisplay.email
                                             newUserPhoneNumber = profileToDisplay.phone
                                             imageToDisplay = profileToDisplay.profileImage
-                                            profileScreenMode = "Edit Profile"
                                             currentProfileScreenState =
                                                 ProfileScreenState.EDIT
                                         },
@@ -296,102 +315,116 @@ fun ProfileScreen(
                     content = { padding ->
                         Column(
                             modifier
-                                .padding(top = TopAppBarDefaults.TopAppBarExpandedHeight)
-                                .padding(20.dp)
+                                .padding(
+                                    top = TopAppBarDefaults.TopAppBarExpandedHeight,
+                                    start = 15.dp,
+                                    end = 15.dp,
+                                    bottom = 15.dp
+                                )
                                 .fillMaxSize(),
                             verticalArrangement = Arrangement.Top,
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             when (currentProfileScreenState) {
                                 ProfileScreenState.CREATEPROMPT -> {
-                                    Row {
-                                        Text(
-                                            "You have no profile."
-                                        )
-                                    }
-                                    Row {
-                                        //Exit prompt and enter creation screen
-                                        Button(
-                                            onClick = {
-                                                currentProfileScreenState =
-                                                    ProfileScreenState.CREATE
-                                            },
-                                        ) {
-                                            Text("Create profile")
+                                    Column(
+                                        Modifier
+                                            .padding(
+                                                top = TopAppBarDefaults.TopAppBarExpandedHeight,
+                                                start = 15.dp,
+                                                end = 15.dp,
+                                                bottom = 15.dp
+                                            )
+                                            .fillMaxWidth(),
+                                        horizontalAlignment = Alignment.CenterHorizontally
+                                    ) {
+                                        Row {
+                                            //Exit prompt and enter creation screen
+                                            Button(
+                                                onClick = {
+                                                    currentProfileScreenState =
+                                                        ProfileScreenState.CREATE
+                                                },
+                                            ) {
+                                                Text("Create profile")
+                                            }
                                         }
                                     }
                                 }
 
                                 ProfileScreenState.VIEW, ProfileScreenState.VIEWOWN, ProfileScreenState.CREATE, ProfileScreenState.EDIT -> {
-                                    Box(
+                                    Column(
                                         modifier
-                                            .size(120.dp)
+                                            .padding(top = TopAppBarDefaults.TopAppBarExpandedHeight, start = 15.dp, end = 15.dp, bottom = 15.dp)
+
                                     ) {
-                                        //profile image is displayed
-                                        //If a new image is selected, display it
+                                        Box(
+                                            modifier
+                                                .size(120.dp)
+                                        ) {
+                                            //profile image is displayed
+                                            //If a new image is selected, display it
 
-                                        fun onImageRemove() {
-                                            imageUri = null
-                                            imageToDisplay = ""
-                                        }
-                                        ProfilePicture(
-                                            modifier,
-                                            imageToDisplay,
-                                            120.dp,
-                                            "Profile image",
-                                            {
-                                                if ((currentProfileScreenState == ProfileScreenState.CREATE) || (currentProfileScreenState == ProfileScreenState.EDIT)) {
+                                            fun onImageRemove() {
+                                                imageUri = null
+                                                imageToDisplay = ""
+                                            }
+                                            ProfilePicture(
+                                                modifier,
+                                                imageToDisplay,
+                                                120.dp,
+                                                "Profile image",
+                                                {
+                                                    if ((currentProfileScreenState == ProfileScreenState.CREATE) || (currentProfileScreenState == ProfileScreenState.EDIT)) {
 
-                                                    fun onImageSelected(uri: Uri?) {
-                                                        imageUri = uri
-                                                        imageToDisplay = imageUri.toString()
-                                                    }
-
-                                                    val imagePicker =
-                                                        rememberLauncherForActivityResult(
-                                                            contract = ActivityResultContracts.PickVisualMedia()
-                                                        ) { uri ->
-                                                            onImageSelected(uri)
+                                                        fun onImageSelected(uri: Uri?) {
+                                                            imageUri = uri
+                                                            imageToDisplay = imageUri.toString()
                                                         }
-                                                    //click to change image/open image picker
+
+                                                        val imagePicker =
+                                                            rememberLauncherForActivityResult(
+                                                                contract = ActivityResultContracts.PickVisualMedia()
+                                                            ) { uri ->
+                                                                onImageSelected(uri)
+                                                            }
+                                                        //click to change image/open image picker
 
 
-                                                    ProfilePictureOptionButton(
-                                                        {
-                                                            imagePicker.launch(
-                                                                PickVisualMediaRequest(
-                                                                    ActivityResultContracts.PickVisualMedia.ImageOnly
-                                                                )
-                                                            )
-                                                        },
-                                                        Color.DarkGray,
-                                                        Color.White,
-                                                        Icons.Default.Edit,
-                                                        "Edit profile image button",
-                                                        Alignment.BottomEnd
-                                                    )
-
-                                                    if (imageToDisplay != "") {
                                                         ProfilePictureOptionButton(
                                                             {
-                                                                onImageRemove()
+                                                                imagePicker.launch(
+                                                                    PickVisualMediaRequest(
+                                                                        ActivityResultContracts.PickVisualMedia.ImageOnly
+                                                                    )
+                                                                )
                                                             },
-                                                            Color.Red,
+                                                            Color.DarkGray,
                                                             Color.White,
-                                                            Icons.Default.Close,
-                                                            "Remove profile image button",
-                                                            Alignment.TopEnd
+                                                            Icons.Default.Edit,
+                                                            "Edit profile image button",
+                                                            Alignment.BottomEnd
                                                         )
+
+                                                        if (imageToDisplay != "") {
+                                                            ProfilePictureOptionButton(
+                                                                {
+                                                                    onImageRemove()
+                                                                },
+                                                                Color.Red,
+                                                                Color.White,
+                                                                Icons.Default.Close,
+                                                                "Remove profile image button",
+                                                                Alignment.TopEnd
+                                                            )
+                                                        }
                                                     }
                                                 }
-                                            }
-                                        )
+                                            )
+                                        }
                                     }
                                 }
-
-                                else -> {
-
-                                }
+                                else -> {}
                             }
                             if ((currentProfileScreenState == ProfileScreenState.CREATE) || (currentProfileScreenState == ProfileScreenState.EDIT)) {
                                 Column{
@@ -465,12 +498,11 @@ fun ProfileScreen(
                                                         )
                                                     }
                                                     //display new/updated profile
-                                                    profileScreenMode = "My Profile"
                                                     currentProfileScreenState =
                                                         ProfileScreenState.VIEWOWN
                                                 }
                                             } else {
-                                                //TODO: write message for if user doesnt give name
+                                                showNoNameGivenPopup = true
                                             }
                                         },
                                         modifier
@@ -541,7 +573,11 @@ fun ProfileScreen(
                                                     } else {
                                                         "Opt in to notifications"
                                                     }
-                                            }
+                                            },
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = Color.DarkGray,
+                                                contentColor = Color.White
+                                            )
                                         ) {
                                             Text(buttonText)
                                         }
@@ -551,7 +587,11 @@ fun ProfileScreen(
                                         Button(
                                             onClick = {
                                                 viewGuidelines = true
-                                            }
+                                            },
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = Color.DarkGray,
+                                                contentColor = Color.White
+                                            )
                                         ) {
                                             Text("View App Policy and Guidelines")
                                         }
@@ -561,6 +601,51 @@ fun ProfileScreen(
                         }
                     }
                 )
+
+                    LaunchedEffect(showNoNameGivenPopup) {
+                        delay(3000L.milliseconds)
+                        showNoNameGivenPopup = false
+                    }
+
+                    AnimatedVisibility(
+                        showNoNameGivenPopup,
+                        enter = EnterTransition.None,
+                        exit = fadeOut(tween(800))
+                    ) {
+                        Box(
+                            modifier
+                                .fillMaxSize()
+                                .padding(
+                                    top = TopAppBarDefaults.TopAppBarExpandedHeight,
+                                    start = 30.dp,
+                                    end = 30.dp,
+                                    bottom = 55.dp
+                                )
+                                .imePadding()
+                        ) {
+                            Box(
+                                modifier
+                                    .align(Alignment.BottomEnd)
+                                    .fillMaxWidth()
+                                    //.padding(16.dp)
+                                    .size(70.dp)
+                                    .shadow(
+                                        elevation = 6.dp,
+                                        shape = CircleShape
+                                    )
+                                    .background(Color.Gray, CircleShape)
+                            ) {
+                                Text(
+                                    "You must enter at least a name.",
+                                    modifier
+                                        .align(Alignment.Center),
+                                    Color.White,
+                                    fontSize = 20.sp
+                                )
+
+                            }
+                        }
+                    }
 
                 //Popup appears when View App Policy and Guidelines button is clicked
                 if (viewGuidelines) {
@@ -596,7 +681,11 @@ fun ProfileScreen(
                                     onClick = {
                                         viewGuidelines = false
                                     },
-                                    modifier.padding(4.dp)
+                                    modifier.padding(4.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = Color.DarkGray,
+                                        contentColor = Color.White
+                                    )
                                 ) {
                                     Text("Okay")
                                 }
@@ -636,7 +725,6 @@ fun ProfileScreen(
                                     imageToDisplay = ""
                                     newUserNotificationPreference = true
                                     profileToDisplay = blankUser
-                                    profileScreenMode = "Create Profile"
                                     currentProfileScreenState = ProfileScreenState.CREATEPROMPT
                                     openDeletionConfirmation = false
                                 },

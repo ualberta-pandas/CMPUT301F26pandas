@@ -23,15 +23,16 @@ class ProfileActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
+
             val context = LocalContext.current
             val initialDeviceId = intent.getStringExtra("DEVICE_ID")
             val role = intent.getStringExtra("ROLE")
             val targetProfileDeviceId = intent.getStringExtra("TARGET_DEVICE_ID")
 
             val deviceId by produceState<String?>(null, context) {
-                    val deviceIds = DeviceIDs(context)
-                    value = initialDeviceId?: deviceIds.fetchDeviceId() ?: deviceIds.registerDeviceId()
+                    value = initialDeviceId?: DeviceIDs(context).fetchDeviceId() ?: DeviceIDs(context).registerDeviceId()
             }
+
             if (deviceId!=null){
                 CampsiteAppTheme {
                     ProfileScreen(deviceId?:"", role, targetProfileDeviceId, { finish() })

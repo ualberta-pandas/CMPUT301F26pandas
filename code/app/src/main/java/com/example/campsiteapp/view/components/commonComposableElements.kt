@@ -144,7 +144,11 @@ fun CancelOrProceedTextButtonsPair(
         Button(
             onClick = {
                 button1Action()
-            }
+            },
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Color.DarkGray,
+                contentColor = Color.White
+            )
         ) {
             Text(button1Text)
         }
