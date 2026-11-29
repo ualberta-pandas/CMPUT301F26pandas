@@ -23,19 +23,28 @@ class MessagesActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            val deviceId = intent.getStringExtra("DEVICE_ID")
+
+            val context = LocalContext.current
+            val initialDeviceId = intent.getStringExtra("DEVICE_ID")
             val recipientDeviceId = intent.getStringExtra("TARGET_DEVICE_ID")
+
+            val deviceId by produceState<String?>(null, context) {
+                value = initialDeviceId ?: DeviceIDs(context).fetchDeviceId()
+                        ?: DeviceIDs(context).registerDeviceId()
+            }
+
+            if (deviceId != null){
                 CampsiteAppTheme {
                     //If a recipient was passed in via intent, open a chat with that user
-                    if(recipientDeviceId!=null){
-                        ChatScreen({finish()}, deviceId?:"", recipientDeviceId)
+                    if (recipientDeviceId != null) {
+                        ChatScreen({ finish() }, deviceId ?: "", recipientDeviceId)
 
-                    //If no recipient was passed in via intent, open messages screen
+                        //If no recipient was passed in via intent, open messages screen
                     } else {
                         MessagesScreen({ finish() }, deviceId ?: "")
                     }
                 }
-
+            }
         }
     }
 }
