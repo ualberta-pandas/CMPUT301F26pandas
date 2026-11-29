@@ -9,13 +9,21 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.set
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 
 /**
- * Generates QR code for a campsite
+ * Controller for all QR code related functionality
  */
 class QrCodeService {
 
-
+    /**
+     * Generates a QR code for a campsite
+     *
+     * @param text Campsite URL
+     * @return Bitmap of the QR code
+     */
     fun generateQRCode(text: String): Bitmap {
 
         val writer = QRCodeWriter()
@@ -84,5 +92,31 @@ class QrCodeService {
             resolver.delete(uri, null, null)
             false
         }
+    }
+
+    /**
+     *
+     */
+    fun scanForCampsite(
+        context: Context,
+        onCampsiteId: (String) -> Unit,
+        onProblem: (String) -> Unit
+    ) {
+        val options = GmsBarcodeScannerOptions.Builder()
+            .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
+            .build()
+
+        GmsBarcodeScanning.getClient(context, options).startScan()
+            .addOnSuccessListener { barcode ->
+                val campsiteId = campsiteIdFrom(barcode.rawValue)
+                if(campsiteId == null) {
+                    onProblem("Invalid QR code: Not a Campsite Code")
+                } else {
+                    onCampsiteId(campsiteId)
+                }
+            }
+            .addOnFailureListener {
+                onProblem("Error scanning QR code. Please Try Again.")
+            }
     }
 }
