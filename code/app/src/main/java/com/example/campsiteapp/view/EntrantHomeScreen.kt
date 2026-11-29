@@ -49,6 +49,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -79,9 +80,14 @@ import java.util.Locale
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.campsiteapp.data.CampsitesDatabase
+import com.example.campsiteapp.helper.parseDate
 import com.example.campsiteapp.model.Quad
 import com.example.campsiteapp.model.Reservation
 import com.example.campsiteapp.view.components.EntrantScreenHeader
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.tasks.await
+import okhttp3.internal.format
+import java.time.format.DateTimeFormatter
 
 private val pill = RoundedCornerShape(50)
 
@@ -273,7 +279,7 @@ fun EntrantHomeScreenView(
         }
 
 
-            Spacer(modifier = Modifier.height(64.dp))
+
 
             Row() {
                 TextField(
@@ -283,6 +289,8 @@ fun EntrantHomeScreenView(
                 )
 
             }
+
+            Spacer(modifier = Modifier.height(64.dp))
 
             val reservations = EntrantCampsiteController.getReservationsById(deviceId)
             val lotteries = EntrantCampsiteController.getLotteriesById(deviceId)
@@ -476,48 +484,137 @@ fun DisplayBookingsAsCards(
 
 
 @Composable
-fun DisplayCampsitesAsCards(modifier: Modifier = Modifier,
-                            campsites: List<Campsite>
-){
-
+fun DisplayCampsitesAsCards(
+    modifier: Modifier = Modifier,
+    campsites: List<Campsite>,
+    deviceId: String
+) {
     Column(
         modifier = modifier.fillMaxSize(),
         verticalArrangement = Arrangement.Top,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         campsites.forEach { campsite ->
+            CampsiteCard(campsite, deviceId)
+            Spacer(modifier = Modifier.height(12.dp))
+        }
+    }
+}
 
-            Box(modifier = Modifier
-                .width(350.dp)
-                .heightIn(min = 170.dp)
-                .border(1.dp, Color.LightGray, RoundedCornerShape(14.dp))
+suspend fun getCampsiteStatus(campsite: Campsite, deviceId: String): Pair<String, Color>? {
+    val db = FirebaseFirestore.getInstance()
 
-            ){
-                Column(
-                    modifier = Modifier
-                        .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp)
-                ){
-                    Text(text = campsite.name, fontSize = 18.sp)
-                    Text(text = campsite.location, fontSize = 12.sp, color = Color.Gray)
+    // 1. Check reservations made by this device for this campsite
+    val reservationDoc = db.collection("reservations")
+        .whereEqualTo("campsite.id", campsite.id)
+        .whereEqualTo("entrantId", deviceId)
+        .limit(1)
+        .get()
+        .await()
+        .documents
+        .firstOrNull()
 
-                    val averageRating = if(campsite.ratingCount>0){
-                        "%.1f".format(campsite.ratingSum.toDouble()/campsite.ratingCount)
-                    }else{
-                        "0.0"
-                    }
+    if (reservationDoc != null) {
+        val startDateText = runCatching {
+            LocalDate.parse(campsite.startDate, DateTimeFormatter.ofPattern("yyyy-MM-dd"))
+        }.recoverCatching {
+            LocalDate.parse(campsite.startDate, DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+        }.map {
+            it.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+        }.getOrDefault(campsite.startDate)
 
+        return Pair(
+            "Booked - Cancel Before $startDateText",
+            Color(0xFFB5C7BE)
+        )
+    }
 
-                    Text(text = "Maximum ${campsite.occupancy} occupancy - $averageRating stars",
-                        fontSize = 12.sp)
-                    Text(text = "Available from ${campsite.startDate}", fontSize = 12.sp)
+    // 2. Check lotteries for this campsite
+    val lottery = db.collection("lotteries")
+        .whereEqualTo("campsite.id", campsite.id)
+        .limit(1)
+        .get()
+        .await()
+        .documents
+        .firstOrNull()
+        ?.toObject(Lottery::class.java)
 
+    if (lottery != null) {
+        val endDate = runCatching {
+            LocalDate.parse(lottery.bookingEndDate, DateTimeFormatter.ofPattern("yyyy-MM-dd"))
+        }.recoverCatching {
+            LocalDate.parse(lottery.bookingEndDate, DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+        }.getOrNull()
 
+        val endDateText = endDate?.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+            ?: lottery.bookingEndDate
 
+        val isExpired = endDate != null && endDate.isBefore(LocalDate.now())
+        val isFull = lottery.isFull()
 
-                }
+        return when {
+            isExpired -> Pair("Expired", Color(0xFFE57373))   // red
+            isFull -> Pair("Full", Color(0xFFFFB74D))         // orange
+            else -> Pair("Active - Enter Before $endDateText", Color(0xFFB5C7BE))
+        }
+    }
+
+    return null
+}
+
+@Composable
+fun CampsiteCard(campsite: Campsite, deviceId: String) {
+
+    var status by remember(campsite.id, deviceId) {
+        mutableStateOf<Pair<String, Color>?>(null)
+    }
+
+    LaunchedEffect(campsite.id, deviceId) {
+        status = getCampsiteStatus(campsite, deviceId)
+    }
+
+    val startDateText = runCatching {
+        LocalDate.parse(campsite.startDate, DateTimeFormatter.ofPattern("yyyy-MM-dd"))
+    }.recoverCatching {
+        LocalDate.parse(campsite.startDate, DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+    }.map {
+        it.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+    }.getOrDefault(campsite.startDate)
+
+    Box(
+        modifier = Modifier
+            .width(350.dp)
+            .heightIn(min = 170.dp)
+            .border(1.dp, Color.LightGray, RoundedCornerShape(14.dp))
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp, 12.dp)
+        ) {
+            Text(text = campsite.name, fontSize = 18.sp)
+            Text(text = campsite.location, fontSize = 12.sp, color = Color.Gray)
+
+            val averageRating = if (campsite.ratingCount > 0) {
+                "%.1f".format(campsite.ratingSum.toDouble() / campsite.ratingCount)
+            } else {
+                "0.0"
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = "Maximum ${campsite.occupancy} occupancy - $averageRating stars",
+                fontSize = 12.sp
+            )
+            Text(text = "Available from $startDateText", fontSize = 12.sp)
+
+            status?.let { (text, color) ->
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = text,
+                    fontSize = 12.sp,
+                    modifier = Modifier
+                        .background(color, RoundedCornerShape(6.dp))
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+            }
         }
     }
 }

@@ -1,9 +1,11 @@
 package com.example.campsiteapp.view
 
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -44,11 +46,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -63,6 +67,7 @@ import com.example.campsiteapp.controller.EntrantCampsiteController
 
 import com.example.campsiteapp.controller.EntrantCampsiteController.toggleSearchResultsScreen
 import com.example.campsiteapp.controller.EntrantCampsiteController.toggleCampsiteDetailsScreen
+import com.example.campsiteapp.data.DeviceIDs
 import com.example.campsiteapp.model.Campsite
 import com.example.campsiteapp.model.Quad
 import java.text.SimpleDateFormat
@@ -73,6 +78,7 @@ import java.util.Locale
 private val pill = RoundedCornerShape(50)
 
 class CampsiteListScreen : ComponentActivity() {
+    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -88,6 +94,13 @@ class CampsiteListScreen : ComponentActivity() {
 
         setContent {
             CampsiteAppTheme {
+
+                val context = LocalContext.current
+                val deviceId by produceState(initialValue = "") {
+                    value = DeviceIDs(context).fetchDeviceId() ?: ""
+                }
+
+
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     CampsiteListView(
                         modifier = Modifier.padding(innerPadding),
@@ -99,6 +112,8 @@ class CampsiteListScreen : ComponentActivity() {
                             toggleCampsiteDetailsScreen(this@CampsiteListScreen, lotteryId)
                             finish()
                         },
+
+                        deviceId = deviceId,
 
                         campsites = EntrantCampsiteController.getResultsBySearch(searchResult),
                         openProfileScreen = { EntrantCampsiteController.toggleProfileScreen(this@CampsiteListScreen) },
@@ -121,6 +136,8 @@ fun CampsiteListView(
     modifier: Modifier = Modifier,
     updateByUserSearch: (search: Quad<String, String, String, String>) -> Unit,
     onLotteryClick: (String) -> Unit,
+
+    deviceId: String,
 
     openProfileScreen: () -> Unit, // confirm if the user should be able to open their profile screen from here
     openOwnerScreen: () -> Unit,
@@ -341,6 +358,7 @@ fun CampsiteListView(
 
         DisplayCampsitesAsCards(
             Modifier, campsites = campsites,
+            deviceId = deviceId
             )
 
 
