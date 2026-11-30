@@ -11,7 +11,12 @@ import junit.framework.TestCase.assertEquals
 import com.example.campsiteapp.model.Lottery
 import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.robolectric.annotation.Config
 
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34])
 class EntrantOfferViewTest {
     @get:Rule
     val rule = createAndroidComposeRule<ComponentActivity>()
@@ -26,7 +31,7 @@ class EntrantOfferViewTest {
                 lottery = lottery, // build it like your commented-out preview
                 hasOffer = true,
                 deviceId = "abc123",
-                acceptUserOffer = { _, _ -> error("not used") },
+                acceptUserOffer = { _, _, _, _ -> error("not used") },
                 rejectUserOffer = { id, _ -> rejectedDeviceId = id },
                 downloadUserOffer = { _, _ -> }
             )

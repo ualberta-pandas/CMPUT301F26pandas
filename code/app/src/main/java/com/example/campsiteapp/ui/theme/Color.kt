@@ -2,6 +2,10 @@ package com.example.campsiteapp.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
+//Custom color
+val themeDarkGreen = Color( 0xFF319269 )
+
+//Default colors
 val Purple80 = Color(0xFFD0BCFF)
 val PurpleGrey80 = Color(0xFFCCC2DC)
 val Pink80 = Color(0xFFEFB8C8)
