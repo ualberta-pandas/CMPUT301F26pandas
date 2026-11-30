@@ -28,14 +28,23 @@ class LotteryDatabase : LotteryStorage {
             _lotteries.clear()
             snapshots?.documents?.forEach { document ->
 
-                document.toObject(Lottery::class.java)?.let { lottery ->
-                    Log.d(
-                        "LOTTERY",
-                        "doc=${document.id} campsiteId='${lottery.campsite.id}' " +
-                                "sum=${lottery.campsite.ratingSum} count=${lottery.campsite.ratingCount} " +
-                                "fromCache=${snapshots.metadata.isFromCache}"
-                    )
-                    _lotteries.add(lottery.copy(id=document.id))
+                _lotteries.clear()
+                snapshots?.documents?.forEach { document ->
+                    val lottery = runCatching {
+                        document.toObject(Lottery::class.java)
+                    }.onFailure { e ->
+                        Log.e("LOTTERY", "Skipping malformed lottery doc=${document.id}", e)
+                    }.getOrNull()
+
+                    if (lottery != null) {
+                        Log.d(
+                            "LOTTERY",
+                            "doc=${document.id} campsiteId='${lottery.campsite.id}' " +
+                                    "sum=${lottery.campsite.ratingSum} count=${lottery.campsite.ratingCount} " +
+                                    "fromCache=${snapshots.metadata.isFromCache}"
+                        )
+                        _lotteries.add(lottery.copy(id = document.id))
+                    }
                 }
             }
         }

@@ -133,8 +133,17 @@ class CampsitesDatabase {
     fun deleteCampsite(id: String): Task<Void> = campsitesRef.document(id).delete()
 
     fun getCampsite(id: String, onResult: (Campsite?) -> Unit) {
-        campsitesRef.document(id).get().addOnSuccessListener { document ->
-            onResult(document.toObject(Campsite::class.java)?.copy(id = document.id))
-        }.addOnFailureListener { onResult(null) }
+        if (id.isBlank()) {
+            onResult(null)
+            return
+        }
+        campsitesRef.document(id).get()
+            .addOnSuccessListener { document ->
+                val campsite = runCatching {
+                    document.toObject(Campsite::class.java)?.copy(id = document.id)
+                }.getOrNull()
+                onResult(campsite)
+            }
+            .addOnFailureListener { onResult(null) }
     }
 }

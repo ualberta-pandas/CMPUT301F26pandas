@@ -72,5 +72,11 @@ class CampsiteViewTest {
 
         rule.onAllNodesWithText("Elk Island Site", substring = true)[0].assertExists()
     }
+
+    @Test
+    fun campsiteView_headerHasQrScanButton() {
+        show(lottery)
+        rule.onNodeWithTag("scanQrButton").assertExists()
+    }
 }
 

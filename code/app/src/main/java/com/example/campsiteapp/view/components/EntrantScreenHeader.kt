@@ -36,7 +36,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-
 import androidx.compose.ui.platform.LocalContext
 import com.example.campsiteapp.controller.EntrantCampsiteController
 import com.example.campsiteapp.controller.EntrantCampsiteController.toggleSearchResultsScreen
@@ -91,17 +90,21 @@ fun EntrantScreenHeader(
         }
 
 
-        IconButton(
-            modifier = Modifier.background(Color(0xFFE8DEF8), CircleShape),
-            onClick = {
-                EntrantCampsiteController.toggleProfileScreen(context)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            QrScannerIconButton()
+
+            IconButton(
+                modifier = Modifier.background(Color(0xFFE8DEF8), CircleShape),
+                onClick = {
+                    EntrantCampsiteController.toggleProfileScreen(context)
+                }
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Person,
+                    contentDescription = "Profile",
+                    tint = Color(0xFF4F378B)
+                )
             }
-        ) {
-            Icon(
-                imageVector = Icons.Default.Person,
-                contentDescription = "Profile",
-                tint = Color(0xFF4F378B)
-            )
         }
     }
 

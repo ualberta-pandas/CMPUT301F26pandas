@@ -38,10 +38,7 @@ class CampsiteListViewTest {
             CampsiteListView(
                 updateByUserSearch = {},
                 onCampsiteClick = onCampsiteClick,
-                openProfileScreen = {},
-                openOwnerScreen = {},
-                openAdminScreen = {},
-                openMenuScreen = {},
+                context = rule.activity,
                 listings = listings
             )
         }
