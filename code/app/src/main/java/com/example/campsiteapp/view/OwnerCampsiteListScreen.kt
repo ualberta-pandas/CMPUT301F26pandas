@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -52,24 +53,9 @@ class OwnerCampsiteListScreen {
     fun CampsitesList(
         campsites: List<Campsite>,
         onAddCampsite: (Campsite) -> Unit,
-        onEditCampsite: (Campsite, Campsite) -> Unit,
-        deviceId: String? = null
+        onEditCampsite: (Campsite, Campsite) -> Unit
+
     ) {
-
-        val myCampsites = mutableListOf<Campsite>()
-
-        val context = LocalContext.current
-        val lookedUpId by produceState(initialValue = "", deviceId) {
-            if (deviceId == null) value = DeviceIDs(context).fetchDeviceId() ?: ""
-        }
-        val currentId = deviceId ?: lookedUpId
-
-        for (campsite in campsites){
-            if (campsite.ownerId == deviceId){
-                myCampsites.add(campsite)
-            }
-
-        }
 
 
 
@@ -77,11 +63,21 @@ class OwnerCampsiteListScreen {
         var selectedCampsite by remember { mutableStateOf<Campsite?>(null) }
         var showRegistration by remember { mutableStateOf(false) }
 
-        Column {
+        Box(modifier = Modifier.fillMaxSize()) {
+
+            if(campsites.isEmpty()) {
+                Text(
+                    text = "No campsites yet",
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .testTag("no-campsites")
+                )
+            } else {
+
+
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(0.8f)
                     .testTag("campsiteList")
             ) {
                 itemsIndexed(campsites) { index, campsite ->
@@ -160,21 +156,24 @@ class OwnerCampsiteListScreen {
                             )
                         }
 
-                        if (index < myCampsites.lastIndex) {
+                        if (index < campsites.lastIndex) {
                             HorizontalDivider()
                         }
                     }
+                }
                 }
             }
 
             Spacer(modifier = Modifier.height(20.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.Bottom
             ) {
                 FloatingActionButton(
                     onClick = { showRegistration = true },
                     modifier = Modifier.testTag("addCampsiteButton")
+
                 ) { Text(text = "+", fontSize = 20.sp) }
             }
 
