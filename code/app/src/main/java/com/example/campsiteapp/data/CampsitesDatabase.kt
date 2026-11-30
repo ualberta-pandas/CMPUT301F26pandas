@@ -141,4 +141,15 @@ class CampsitesDatabase {
      **/
     fun getCampsiteById(campsiteId: String): Campsite? =
         _campsites.find { it.id == campsiteId }
+
+    fun fetchCampsiteById(campsiteId: String, onResult: (Campsite?) -> Unit) {
+        campsitesRef.document(campsiteId).get()
+            .addOnSuccessListener { doc ->
+                val campsite = doc.toObject(Campsite::class.java)?.copy(id = doc.id)
+                onResult(campsite)
+            }
+            .addOnFailureListener {
+                onResult(null)
+            }
+    }
 }
