@@ -56,13 +56,15 @@ class CampsitesDatabase {
     val campsites: List<Campsite>
         get() = _campsites
 
-    /**
-     * this function is used by our controller to add campsites into our database
-     * through campsitesRef.
-     * It maps different collection fields to their
-     * corresponding campsite properties
-     */
+
     fun addCampsite(campsite: Campsite){
+
+        /**
+         * this function is used by our controller to add campsites into our database
+         * through campsitesRef.
+         * It maps different collection fields to their
+         * corresponding campsite properties
+         */
 
         campsitesRef.add(
             mapOf(
@@ -87,18 +89,19 @@ class CampsitesDatabase {
     }
 
     //edit campsites
-    /**
-     * This function is used by our controller to update campsite details.
-     * It retrieves the old campsite index from the _campsites list, then
-     * it replaces it with the new campsite
-     *
-     *
-     * @param oldCampsiteDetails holds old campsite details passed by the controller
-     * @param newCampsiteDetails holds new campsite details passed by the controller
-     */
+
     fun updateCampsite(oldCampsiteDetails: Campsite, newCampsiteDetails: Campsite){
 
+        /**
+         * This function is used by our controller to update campsite details.
+         * It retrieves the old campsite index from the _campsites list, then
+         * it replaces it with the new campsite
+         *
+         *
+         * @param oldCampsiteDetails holds old campsite details passed by the controller
+         * @param newCampsiteDetails holds new campsite details passed by the controller
 
+         */
 
         // The edit form doesn't set an id, so keep the old one.
         val updatedCampsite = newCampsiteDetails.copy(id = oldCampsiteDetails.id)
@@ -127,23 +130,15 @@ class CampsitesDatabase {
                 "status" to updatedCampsite.status
             )
         )
+
     }
 
     /** Deletes the campsite with [id]. */
     fun deleteCampsite(id: String): Task<Void> = campsitesRef.document(id).delete()
 
-    fun getCampsite(id: String, onResult: (Campsite?) -> Unit) {
-        if (id.isBlank()) {
-            onResult(null)
-            return
-        }
-        campsitesRef.document(id).get()
-            .addOnSuccessListener { document ->
-                val campsite = runCatching {
-                    document.toObject(Campsite::class.java)?.copy(id = document.id)
-                }.getOrNull()
-                onResult(campsite)
-            }
-            .addOnFailureListener { onResult(null) }
-    }
+    /**
+        Finds a campsite that matches the parameter [campsiteId]. Returns null if an can't be found
+     **/
+    fun getCampsiteById(campsiteId: String): Campsite? =
+        _campsites.find { it.id == campsiteId }
 }

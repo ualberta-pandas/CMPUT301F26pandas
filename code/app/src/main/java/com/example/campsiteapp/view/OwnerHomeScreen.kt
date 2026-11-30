@@ -119,7 +119,11 @@ fun OwnerHomeScreen(
 
             // Owners only see and run lotteries for their own campsites.
             1 -> if (deviceId.isNotEmpty()) LotteryOwnerScreen().LotteryList(
-                lotteries = lotteryDatabase.lotteries.filter { it.campsite.ownerId == deviceId },
+                lotteries = lotteryDatabase.lotteries.filter { l ->
+                    l.ownerId == deviceId || l.campsiteIds.any { id ->
+                        campsitesDatabase.campsites.any { it.id == id && it.ownerId == deviceId }
+                    }
+                },
                 campsites = campsitesDatabase.campsites.filter { it.ownerId == deviceId },
                 onCreateLottery = { lotteryController.createLottery(it) },
                 onUpdateLottery = { lotteryController.updateLottery(it) }

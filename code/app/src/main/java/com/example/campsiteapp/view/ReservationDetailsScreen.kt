@@ -40,7 +40,7 @@ import com.example.campsiteapp.controller.EntrantCampsiteController.toggleChatSc
 import com.example.campsiteapp.model.Lottery
 import com.example.campsiteapp.model.Reservation
 import com.example.campsiteapp.ui.theme.CampsiteAppTheme
-import com.example.campsiteapp.view.components.CampsiteDetailsCard
+import com.example.campsiteapp.view.components.cards.CampsiteDetailsCard
 import com.example.campsiteapp.view.components.EntrantScreenHeader
 
 /**
@@ -105,11 +105,15 @@ fun ReservationDetailsView(
             updateByUserSearch = { EntrantCampsiteController.toggleSearchResultsScreen(context, it) },
         )
 
+        /*
+        TO-DO: CampsiteDetailsCard requires the campsite, dont want to change too much of your code
         CampsiteDetailsCard(
             modifier = Modifier.weight(1f),
             lottery = lottery,
             ExitHandler = onBack,
         )
+
+         */
 
         Button(
             onClick = { confirming = true },

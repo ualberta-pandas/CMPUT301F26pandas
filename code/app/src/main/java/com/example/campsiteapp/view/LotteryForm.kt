@@ -153,7 +153,6 @@ fun LotteryForm(
                             ownerId = initial?.ownerId ?: firstSelected?.ownerId ?: "",
                             campsiteIds = selectedIds.toList(),
                             // The entrant screens still read the single embedded campsite.
-                            campsite = firstSelected ?: initial?.campsite ?: Campsite(),
                             lotteryStartDate = lotteryStart,
                             lotteryEndDate = lotteryEnd,
                             bookingStartDate = bookingStart,

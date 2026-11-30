@@ -3,8 +3,10 @@ package com.example.campsiteapp.controller
 
 import android.content.Context
 import android.content.Intent
+import com.example.campsiteapp.data.CampsitesDatabase
 import com.example.campsiteapp.model.Lottery
 import com.example.campsiteapp.data.LotteryDatabase
+import com.example.campsiteapp.model.Campsite
 import com.example.campsiteapp.model.Reservation
 import com.example.campsiteapp.data.ReservationDatabase
 import com.example.campsiteapp.model.ReservationStatus
@@ -28,6 +30,7 @@ object EntrantCampsiteController {
     private val campsiteDB by lazy { CampsitesDatabase() }
     private val lotteryDB by lazy { LotteryDatabase() }
     private val reservationDB by lazy { ReservationDatabase() }
+    private val campsitesDB by lazy { CampsitesDatabase() }
 
     private val campsites: List<Campsite> get() = campsiteDB.campsites
     private val lotteries: List<Lottery> get() = lotteryDB.lotteries
@@ -35,25 +38,23 @@ object EntrantCampsiteController {
 
 
     /**
-    Returns a list of the lotteries that have their campsites matching
-    the user result. Probably going to be done by some regex
+     Returns a list of the lotteries that have their campsites matching
+     the user result. Probably going to be done by some regex
      **/
-    fun getResultsBySearch(searchResult: Triple<String, String, String>): List<Lottery>{
-        val campName = Regex(Regex.escape(searchResult.first), RegexOption.IGNORE_CASE)
+    fun getResultsBySearch(searchResult: Triple<String, String, String>): List<Pair<Lottery, Campsite>> {
+        val name = searchResult.first.trim()
+        val guests = searchResult.third.toIntOrNull()
+        val nameRegex = Regex(Regex.escape(name), RegexOption.IGNORE_CASE)
 
-
-        val newLotteries = mutableListOf<Lottery>()
-
-        for (lottery in lotteries) {
-            if (campName.containsMatchIn(lottery.campsite.name) || searchResult.second == lottery.campsite.startDate + '-' + lottery.campsite.endDate ||
-                lottery.campsite.occupancy >= (searchResult.third.toIntOrNull() ?: 0)
-            ) {
-                newLotteries.add(lottery)
-
-            }
+        return lotteries.flatMap { lottery ->
+            lottery.campsiteIds
+                .mapNotNull { getCampsiteById(it) }
+                .filter { c ->
+                    (name.isEmpty() || nameRegex.containsMatchIn(c.name)) &&
+                            (guests == null || c.occupancy >= guests)
+                }
+                .map { c -> lottery to c }
         }
-
-        return newLotteries
     }
 
     fun getAllListings(): List<CampsiteListing> {
@@ -117,6 +118,11 @@ object EntrantCampsiteController {
         return newLotteries
     }
 
+    fun getCampsiteById(campsiteId: String): Campsite?{
+        return campsitesDB.getCampsiteById(campsiteId)
+    }
+
+
 
     fun getReservationsById(deviceId: String): List<Reservation> {
         val newReservations = mutableListOf<Reservation>()
@@ -147,17 +153,13 @@ object EntrantCampsiteController {
         context.startActivity(intent)
     }
 
-    fun toggleCampsiteDetailsScreen(context: Context, lotteryId: String){
+    fun toggleCampsiteDetailsScreen(context: Context, lotteryId: String, campsiteId: String) {
+        val lottery = lotteries.firstOrNull { it.id == lotteryId } ?: return
+        val campsite = getCampsiteById(campsiteId) ?: return
+
         val intent = Intent(context, CampsiteDetailsScreen::class.java)
-
-        var lottery: Lottery? = lotteries.firstOrNull{ it.id == lotteryId }
-
-        if (lottery == null){
-            return Unit
-        }
-
         intent.putExtra("lottery", lottery)
-        intent.putExtra("campsite", lottery.campsite)
+        intent.putExtra("campsite", campsite)
         context.startActivity(intent)
     }
 
@@ -165,8 +167,8 @@ object EntrantCampsiteController {
      * Opens the details of [reservation]. Reservations made before they recorded their lottery
      * are shown with just their campsite.
      */
-    fun toggleReservationDetailsScreen(context: Context, reservation: Reservation) {
-        val lottery = lotteries.find { it.id == reservation.lotteryId } ?: Lottery(campsite = reservation.campsite)
+    fun toggleReservationDetailsScreen(context: Context, reservation: Reservation, campsiteId: String) {
+        val lottery = lotteries.find { it.id == reservation.lotteryId } ?: Lottery(campsiteIds = listOf(campsiteId))
         val intent = Intent(context, ReservationDetailsScreen::class.java)
         intent.putExtra("reservation", reservation)
         intent.putExtra("lottery", lottery)
