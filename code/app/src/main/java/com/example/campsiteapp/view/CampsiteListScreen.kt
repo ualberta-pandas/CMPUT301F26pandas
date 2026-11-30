@@ -58,6 +58,7 @@ import com.example.campsiteapp.view.components.EntrantScreenHeader
 import java.time.LocalDate
 
 import com.example.campsiteapp.model.Campsite
+import com.example.campsiteapp.model.Quad
 import com.example.campsiteapp.view.components.cards.CampsiteCard
 private val pill = RoundedCornerShape(50)
 
@@ -68,11 +69,20 @@ class CampsiteListScreen : ComponentActivity() {
 
         // TODO: get these from your controllers /
 
-        val searchResult = Triple(
+        val searchResult = Quad(
             intent.getStringExtra("search") ?: "",
+            intent.getStringExtra("location") ?: "",
             intent.getStringExtra("dates") ?: "",
-            intent.getStringExtra("guests") ?: ""
+            intent.getStringExtra("guests")?:""
         )
+
+        // One row per unique campsite (paired with the first lottery it was found in)
+        val results: List<Pair<Lottery, Campsite>> =
+            EntrantCampsiteController.getLotteryResultsBySearch(searchResult)
+                .flatMap { result ->
+                    result.matchingCampsites.map { campsite -> Pair(result.lottery, campsite) }
+                }
+                .distinctBy { (_, campsite) -> campsite.id }
 
         setContent {
             CampsiteAppTheme {
@@ -87,7 +97,7 @@ class CampsiteListScreen : ComponentActivity() {
                             toggleCampsiteDetailsScreen(this@CampsiteListScreen, lotteryId, campsiteId)
                         },
 
-                        results = EntrantCampsiteController.getResultsBySearch(searchResult),
+                        results = results,
                         openProfileScreen = { EntrantCampsiteController.toggleProfileScreen(this@CampsiteListScreen) },
                         openAdminScreen = { EntrantCampsiteController.toggleAdminScreen(this@CampsiteListScreen) },
                         openOwnerScreen = { EntrantCampsiteController.toggleOwnerScreen(this@CampsiteListScreen) },
@@ -107,7 +117,7 @@ class CampsiteListScreen : ComponentActivity() {
 @Composable
 fun CampsiteListView(
     modifier: Modifier = Modifier,
-    updateByUserSearch: (search: Triple<String, String, String>) -> Unit,
+    updateByUserSearch: (search: Quad<String,String, String, String>) -> Unit,
     onLotteryClick: (lotteryId: String, campsiteId: String) -> Unit,
 
     openProfileScreen: () -> Unit, // confirm if the user should be able to open their profile screen from here
@@ -121,7 +131,8 @@ fun CampsiteListView(
     var entrantSearch by remember { mutableStateOf("") }
     var availableDates by remember { mutableStateOf("Select Dates") }
     var guestCount by remember { mutableStateOf("Guest Count") }
-    val filters = Triple(entrantSearch,availableDates,guestCount)
+    var location by remember { mutableStateOf("") }
+    val filters = Quad(entrantSearch,location,availableDates,guestCount)
     var menuOpen by remember { mutableStateOf(false) }
 
     Column(
