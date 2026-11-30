@@ -12,6 +12,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.campsiteapp.controller.CampsiteRating
 import com.example.campsiteapp.model.Campsite
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -19,7 +20,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * Tests for browsing and removing campsites and their ratings as an admin.
+ * Tests for browsing and removing campsites and their ratings and reviews as an admin.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
@@ -114,5 +115,32 @@ class AdminCampsiteListScreenTest {
         composeRule.onNodeWithTag("confirmRemoveButton").performClick()
 
         assertEquals(pineRidge to rating, removedRating)
+    }
+
+    /** Removing a review removes only its text; the rating it was written with is kept. */
+    @Test
+    fun confirmingReviewRemoval_removesOnlyTheReview() {
+        val rating = CampsiteRating(raterId = "device-a", stars = 2, review = "Too noisy")
+        var removedReview: CampsiteRating? = null
+        var removedRating: CampsiteRating? = null
+        composeRule.setContent {
+            AdminCampsiteListScreen(
+                campsites = listOf(pineRidge),
+                onRemoveCampsite = {},
+                onBack = {},
+                ratings = listOf(rating),
+                onRemoveRating = { _, removed -> removedRating = removed },
+                onRemoveReview = { _, removed -> removedReview = removed },
+            )
+        }
+
+        composeRule.onNodeWithText("Pine Ridge").performClick()
+        composeRule.onNodeWithText("Too noisy", substring = true).assertExists()
+        // Remove buttons in order: the rating's, the review's, then the campsite's own.
+        composeRule.onAllNodesWithTag("removeButton")[1].performScrollTo().performClick()
+        composeRule.onNodeWithTag("confirmRemoveButton").performClick()
+
+        assertEquals(rating, removedReview)
+        assertNull(removedRating)
     }
 }
