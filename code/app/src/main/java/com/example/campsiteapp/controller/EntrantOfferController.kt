@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import com.example.campsiteapp.data.LotteryDatabase
+import com.example.campsiteapp.model.Campsite
 import com.example.campsiteapp.model.Lottery
 import com.example.campsiteapp.model.Reservation
 import com.example.campsiteapp.model.ReservationDatabase
@@ -19,11 +20,11 @@ object EntrantOfferController {
     private val lotteryDB by lazy { LotteryDatabase() }
     private val reservationDB by lazy { ReservationDatabase() }
 
-    fun toggleOfferScreen(context: Context, lottery: Lottery, hasOffer: Boolean) {
-        val intent = Intent(context, EntrantOfferScreen::class.java).apply {
-            putExtra("hasOffer", hasOffer)
-            putExtra("lottery", lottery)
-        }
+    fun toggleOfferScreen(context: Context, lottery: Lottery, campsite: Campsite, hasOffer: Boolean) {
+        val intent = Intent(context, EntrantOfferScreen::class.java)
+        intent.putExtra("lottery", lottery)
+        intent.putExtra("campsite", campsite)
+        intent.putExtra("hasOffer", hasOffer)
         context.startActivity(intent)
     }
 
@@ -42,14 +43,14 @@ object EntrantOfferController {
         reservation that it created.
         Uses lottery.bookingStartDate, and lottery.bookingEndDate as the start and end date
      **/
-    fun entrantAcceptOfferHandler(deviceId: String, lottery: Lottery, startDate: String, endDate: String): Reservation {
+    fun entrantAcceptOfferHandler(deviceId: String, lottery: Lottery, campsite: Campsite, startDate: String, endDate: String, ): Reservation {
         val reservation = Reservation(
             entrantId = deviceId,
             lotteryId = lottery.id,
+            campsiteId = campsite.id,
             startDate = startDate,
             endDate = endDate,
             status = ReservationStatus.ACCEPTED,
-            campsite = lottery.campsite
         )
 
         reservationDB.addReservation(reservation)
@@ -66,7 +67,7 @@ object EntrantOfferController {
      */
     fun entrantRejectOfferHandler(deviceId: String, lottery: Lottery){
         lottery.waitlist.remove(deviceId)
-        lottery.winners.remove(deviceId)
+        lottery.winners.removeAll { it.winnerId == deviceId }
 
         PoolingSystem.drawLotteryWinner(lottery)
         lotteryDB.updateLottery(lottery)
@@ -79,8 +80,9 @@ object EntrantOfferController {
         AI was used to generate the rest (i.e. saving the .csv to the users phone)
      **/
     fun downloadUserOffer(context: Context, deviceId: String, reservation: Reservation): Uri? {
+        val campsite = EntrantCampsiteController.getCampsiteById(reservation.campsiteId)
         val csv = "campsite,location,entrant,start_date, end_date,status\n" +
-                "${reservation.campsite.name},${reservation.campsite.location}," +
+                "${campsite?.name},${campsite?.location}," +
                 "${reservation.entrantId},${reservation.startDate} , ${reservation.endDate},${reservation.status}"
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

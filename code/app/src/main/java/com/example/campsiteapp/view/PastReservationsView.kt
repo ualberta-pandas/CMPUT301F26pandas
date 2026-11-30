@@ -32,9 +32,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
+import com.example.campsiteapp.controller.EntrantCampsiteController
 import com.example.campsiteapp.controller.ReservationController
 import com.example.campsiteapp.controller.saveRating
 import com.example.campsiteapp.data.DeviceIDs
+
 import com.example.campsiteapp.model.Reservation
 import com.example.campsiteapp.model.ReservationStatus
 import com.example.campsiteapp.ui.theme.CampsiteAppTheme
@@ -49,23 +51,19 @@ class PastReservationsScreen : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         var reservationController by mutableStateOf<ReservationController?>(null)
-        var entrantDeviceId by mutableStateOf<String?>(null)
+        var entrantId by mutableStateOf("")
         lifecycleScope.launch {
             val deviceIds = DeviceIDs(applicationContext)
-            val deviceId = deviceIds.fetchDeviceId() ?: deviceIds.registerDeviceId()
-            entrantDeviceId = deviceId
-            reservationController = ReservationController(deviceId)
+            entrantId = deviceIds.fetchDeviceId() ?: deviceIds.registerDeviceId()
+            reservationController = ReservationController(entrantId)
         }
         setContent {
             CampsiteAppTheme {
-                val currentDeviceId = entrantDeviceId
-                if (currentDeviceId != null) {
-                    PastReservationsView(
-                        reservationController?.pastReservations.orEmpty(),
-                        onBack = ::finish,
-                        deviceID = currentDeviceId
-                    )
-                }
+                PastReservationsView(
+                    reservationController?.pastReservations.orEmpty(),
+                    onBack = ::finish,
+                    deviceID = entrantId,
+                )
             }
         }
     }
@@ -76,7 +74,7 @@ class PastReservationsScreen : ComponentActivity() {
  *
  * @param reservations reservations to show.
  * @param onBack called when Back is pressed.
- * @param deviceID the entrant's device ID, used when saving a rating.
+ * @param deviceID device ID of the entrant, used to save ratings.
  */
 @Composable
 fun PastReservationsView(reservations: List<Reservation>, onBack: () -> Unit, deviceID: String) {
@@ -94,6 +92,7 @@ fun PastReservationsView(reservations: List<Reservation>, onBack: () -> Unit, de
 
 @Composable
 private fun ReservationCard(reservation: Reservation, deviceID: String) {
+    val campsite = EntrantCampsiteController.getCampsiteById(reservation.campsiteId)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -101,8 +100,8 @@ private fun ReservationCard(reservation: Reservation, deviceID: String) {
             .border(1.dp, Color.LightGray, RoundedCornerShape(14.dp))
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
-        Text(reservation.campsite.name, fontSize = 18.sp)
-        Text(reservation.campsite.address, fontSize = 12.sp, color = Color.Gray)
+        Text(campsite?.name ?: "", fontSize = 18.sp)
+        Text(campsite?.address ?: "", fontSize = 12.sp, color = Color.Gray)
         Text("Camped ${reservation.startDate} - ${reservation.endDate}", fontSize = 12.sp)
         Text(
             reservation.status.displayText,
@@ -132,7 +131,7 @@ private fun ReservationCard(reservation: Reservation, deviceID: String) {
             )
 
             Button(onClick = {
-                saveRating(reservation.campsite.id, deviceId = deviceID, rating)
+                saveRating(reservation.campsiteId, deviceId = deviceID, rating)
                 showRating = false
             }) {
                 Text("Submit")
