@@ -132,18 +132,9 @@ class CampsitesDatabase {
     /** Deletes the campsite with [id]. */
     fun deleteCampsite(id: String): Task<Void> = campsitesRef.document(id).delete()
 
-    fun getCampsite(id: String, onResult: (Campsite?) -> Unit) {
-        if (id.isBlank()) {
-            onResult(null)
-            return
-        }
-        campsitesRef.document(id).get()
-            .addOnSuccessListener { document ->
-                val campsite = runCatching {
-                    document.toObject(Campsite::class.java)?.copy(id = document.id)
-                }.getOrNull()
-                onResult(campsite)
-            }
-            .addOnFailureListener { onResult(null) }
-    }
+    /**
+        Finds a campsite that matches the parameter [campsiteId]. Returns null if an can't be found
+     **/
+    fun getCampsiteById(campsiteId: String): Campsite? =
+        _campsites.find { it.id == campsiteId }
 }

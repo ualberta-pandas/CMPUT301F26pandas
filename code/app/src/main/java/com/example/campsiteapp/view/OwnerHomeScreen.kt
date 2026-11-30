@@ -107,44 +107,41 @@ fun OwnerHomeScreen(
             }
         }
 
-        when (selectedIndex) {
-            0 -> if (deviceId.isNotEmpty()) OwnerCampsiteListScreen().CampsitesList(
-                campsites = campsitesDatabase.campsites.filter { it.ownerId == deviceId },
-                onAddCampsite = { campsitesDatabase.addCampsite(it) },
-                onEditCampsite = { old, new ->
+          when (selectedIndex) {
+              0 -> if (deviceId.isNotEmpty()) OwnerCampsiteListScreen().CampsitesList(
+                  campsites = campsitesDatabase.campsites.filter { it.ownerId == deviceId },
+                  onAddCampsite = { campsitesDatabase.addCampsite(it) },
+                  onEditCampsite = { old, new ->
 
-                    campsitesDatabase.updateCampsite(old, new)
+                      campsitesDatabase.updateCampsite(old, new)
 
-                })
+                  })
 
-            // Owners only see and run lotteries for their own campsites.
-            1 -> if (deviceId.isNotEmpty()) {
-                val myCampsiteIds = campsitesDatabase.campsites
-                    .filter { it.ownerId == deviceId }
-                    .map { it.id }
-                    .toSet()
+              // Owners only see and run lotteries for their own campsites.
+              1 -> if (deviceId.isNotEmpty()) {
+                  val myCampsiteIds = campsitesDatabase.campsites
+                      .filter { it.ownerId == deviceId }
+                      .map { it.id }
+                      .toSet()
 
-                LotteryOwnerScreen().LotteryList(
-                    lotteries = lotteryDatabase.lotteries.filter { lottery ->
-                        lottery.ownerId == deviceId ||
-                                lottery.campsite.ownerId == deviceId ||
-                                lottery.campsiteIds.any { it in myCampsiteIds }
-                    },
-                    campsites = campsitesDatabase.campsites,
-                    currentOwnerId = deviceId,
-                    onCreateLottery = { lotteryController.createLottery(it) },
-                    onUpdateLottery = { lotteryController.updateLottery(it) }
-                )
-            }
+                  LotteryOwnerScreen().LotteryList(
+                      lotteries = lotteryDatabase.lotteries.filter { lottery ->
+                          lottery.ownerId == deviceId ||
+                                  lottery.campsiteIds.any { it in myCampsiteIds }
+                      },
+                      campsites = campsitesDatabase.campsites,
+                      currentOwnerId = deviceId,
+                      onCreateLottery = { lotteryController.createLottery(it) },
+                      onUpdateLottery = { lotteryController.updateLottery(it) }
+                  )
+              }
 
-            2 -> if (deviceId.isNotEmpty()) OwnerReservationsList().ReservationsList(
-                activeReservations = reservationController.getReservationsById(deviceId),
-                pasReservations = reservationController.getPastReservationsById(deviceId),
-                cancelledReservations = reservationController.getCancelledReservationsById(deviceId)
-            )
-
-
-        }
+              2 -> if (deviceId.isNotEmpty()) OwnerReservationsList().ReservationsList(
+                  activeReservations = reservationController.getReservationsById(deviceId),
+                  pasReservations = reservationController.getPastReservationsById(deviceId),
+                  cancelledReservations = reservationController.getCancelledReservationsById(deviceId)
+              )
+          }
 }}
 
 
