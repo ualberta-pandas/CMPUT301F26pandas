@@ -2,7 +2,6 @@ package com.example.campsiteapp.view
 
 import android.app.Activity
 import android.os.Bundle
-import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -277,7 +276,6 @@ fun AcceptRejectOffer(
             onClick = {
                 reviewRulesPopup()
                 acceptClicked = true
-                Log.d("debug","$rulesReviewed")
             },
             shape = pill,
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB5C7BE)),
