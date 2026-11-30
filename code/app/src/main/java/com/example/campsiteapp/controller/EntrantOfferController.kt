@@ -28,16 +28,26 @@ object EntrantOfferController {
     }
 
     /**
+        Loads the days in [lottery]'s booking period that other winners have already booked,
+        as yyyy-MM-dd, and passes them to [onResult].
+     **/
+    fun loadBookedDays(lottery: Lottery, deviceId: String, onResult: (Set<String>) -> Unit) {
+        reservationDB.getAcceptedForLottery(lottery.id) { reservations ->
+            onResult(BookingAvailability.bookedDays(reservations, excludeEntrant = deviceId))
+        }
+    }
+
+    /**
         Creates a reservation and updates it to the firebase reservation database. Returns the
         reservation that it created.
         Uses lottery.bookingStartDate, and lottery.bookingEndDate as the start and end date
      **/
-    fun entrantAcceptOfferHandler(deviceId: String, lottery: Lottery): Reservation {
+    fun entrantAcceptOfferHandler(deviceId: String, lottery: Lottery, startDate: String, endDate: String): Reservation {
         val reservation = Reservation(
             entrantId = deviceId,
             lotteryId = lottery.id,
-            startDate = lottery.bookingStartDate,
-            endDate = lottery.bookingEndDate,
+            startDate = startDate,
+            endDate = endDate,
             status = ReservationStatus.ACCEPTED,
             campsite = lottery.campsite
         )

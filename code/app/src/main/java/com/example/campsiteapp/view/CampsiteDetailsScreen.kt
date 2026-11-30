@@ -81,7 +81,7 @@ class CampsiteDetailsScreen : ComponentActivity() {
         val campsite = IntentCompat.getSerializableExtra(intent, "campsite", Campsite::class.java)
         val lottery = IntentCompat.getSerializableExtra(intent, "lottery", Lottery::class.java)
 
-        if (campsite == null || lottery == null) {
+        if (campsite == null) {
             finish()
             return
         }
@@ -101,10 +101,12 @@ class CampsiteDetailsScreen : ComponentActivity() {
                             verifyUserOnWaitlist(lottery, deviceId)
                         },
                         waitlistSelectionClick = { userOnWaitList ->
-                            if (!userOnWaitList) {
-                                addEntrantToWaitlist(lottery, deviceId)
-                            } else {
-                                removeEntrantFromWaitlist(lottery, deviceId)
+                            if(lottery != null) {
+                                if (!userOnWaitList) {
+                                    addEntrantToWaitlist(lottery, deviceId)
+                                } else {
+                                    removeEntrantFromWaitlist(lottery, deviceId)
+                                }
                             }
                         },
 
@@ -126,7 +128,7 @@ class CampsiteDetailsScreen : ComponentActivity() {
 @Composable
 fun CampsiteView(
     campsiteSelection: Campsite,
-    lottery: Lottery,
+    lottery: Lottery?,
 
     userOnWaitlist: () -> Boolean,
     waitlistSelectionClick: (userOnWaitlist: Boolean) -> Unit,
@@ -156,7 +158,8 @@ fun CampsiteView(
         CampsiteDetailsCard(
             modifier = Modifier.weight(1f),
             lottery = lottery,
-            ExitHandler = onBack
+            ExitHandler = onBack,
+            campsite = campsiteSelection
         )
 
         Column(
@@ -170,25 +173,34 @@ fun CampsiteView(
                     .padding(horizontal = 12.dp, vertical = 4.dp)
             )
 
-
-            Button(
-                onClick = { waitlistSelectionClick(onWaitlist); onWaitlist = !onWaitlist },
-                enabled = onWaitlist || !lottery.isFull(),
-                shape = pill,
-                colors = if (onWaitlist) {
-                    ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFFC0392B),
-                        contentColor = Color.White
-                    )
-                } else {
-                    ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFFB5C7BE),
-                        contentColor = Color(0xFF2F5240)
-                    )
-                },
-                modifier = Modifier.padding(16.dp)
-            ) {
-                Text(if (onWaitlist) "Leave Waitlist" else "Join Waitlist", fontSize = 20.sp)
+            if(lottery != null) {
+                Button(
+                    onClick = { waitlistSelectionClick(onWaitlist); onWaitlist = !onWaitlist },
+                    enabled = onWaitlist || !lottery.isFull(),
+                    shape = pill,
+                    colors = if (onWaitlist) {
+                        ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFFC0392B),
+                            contentColor = Color.White
+                        )
+                    } else {
+                        ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFFB5C7BE),
+                            contentColor = Color(0xFF2F5240)
+                        )
+                    },
+                    modifier = Modifier.padding(16.dp)
+                ) {
+                    Text(if (onWaitlist) "Leave Waitlist" else "Join Waitlist", fontSize = 20.sp)
+                }
+            } else {
+                Text(
+                    text = "No lottery",
+                    modifier = Modifier
+                        .border(1.dp, Color.Black, pill)
+                        .padding(horizontal = 12.dp, vertical = 4.dp)
+                        .testTag("noLotteryMessage")
+                )
             }
         }
     }

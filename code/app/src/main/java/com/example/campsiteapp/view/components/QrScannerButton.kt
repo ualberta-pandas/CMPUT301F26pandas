@@ -1,34 +1,47 @@
 package com.example.campsiteapp.view.components
 
+import android.content.Context
 import android.widget.Toast
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import com.example.campsiteapp.controller.EntrantCampsiteController
 import com.example.campsiteapp.controller.QrCodeService
 
 /**
  *
  */
 @Composable
-fun QrScannerButton(
-    onCampsiteScanned: (String) -> Unit,
-    modifier: Modifier = Modifier
-) {
+fun QrScannerIconButton(modifier: Modifier = Modifier) {
     val context = LocalContext.current
-
-    Button(
-        modifier = modifier.testTag("qrScannerButton"),
+    IconButton(
+        modifier = modifier.testTag("scanQrButton"),
         onClick = {
             QrCodeService().scanForCampsite(
                 context = context,
-                onCampsiteId = onCampsiteScanned,
-                onProblem = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+                onCampsiteId = { campsiteId ->
+                    EntrantCampsiteController.openScannedCampsite(context,
+                        campsiteId) {
+                        showMessage(context, "That campsite no longer exists.")
+                    }
+                },
+                onProblem = { showMessage(context, it) }
             )
         }
     ) {
-        Text("Scan QR Code")
+        Icon(
+            imageVector = Icons.Default.QrCodeScanner,
+            contentDescription = "Scan campsite QR code"
+        )
     }
+}
+private fun showMessage(context: Context, message: String) {
+    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
 }

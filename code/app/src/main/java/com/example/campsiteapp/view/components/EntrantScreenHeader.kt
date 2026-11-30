@@ -37,7 +37,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-
 import androidx.compose.ui.platform.LocalContext
 import com.example.campsiteapp.controller.EntrantCampsiteController
 import com.example.campsiteapp.controller.EntrantCampsiteController.toggleSearchResultsScreen
@@ -48,9 +47,7 @@ private val pill = RoundedCornerShape(50)
 fun EntrantScreenHeader(
     context: Activity,
     modifier: Modifier,
-    updateByUserSearch: (search: Triple<String, String, String>) -> Unit,
-    availableDates: String = "Select Dates",
-    guestCount: String = "0",
+    updateByUserSearch: (search: Triple<String, String, String>) -> Unit
 ){
     var entrantSearch by remember { mutableStateOf("") }
     var menuOpen by remember { mutableStateOf(false) }
