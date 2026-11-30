@@ -10,6 +10,7 @@ import com.example.campsiteapp.data.ProfileDatabase
 import com.example.campsiteapp.helper.ReservationNotifications
 import com.example.campsiteapp.helper.saveCsvToDownloads
 import com.example.campsiteapp.model.Campsite
+import com.example.campsiteapp.model.Quad
 import com.example.campsiteapp.model.Reservation
 import com.example.campsiteapp.model.ReservationDatabase
 import com.example.campsiteapp.model.ReservationStatus
@@ -24,35 +25,71 @@ import com.example.campsiteapp.view.MultipleLotteryScreen
 import com.example.campsiteapp.view.ProfileActivity
 import com.example.campsiteapp.view.ReservationDetailsScreen
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+
+
+// One search result: the lottery plus the campsites in it that matched the filters
+data class LotteryResult(
+    val lottery: Lottery,
+    val matchingCampsites: List<Campsite>
+)
+
 
 
 object EntrantCampsiteController {
 
-    private val lotteryDB by lazy { LotteryDatabase() }
-    private val reservationDB by lazy { ReservationDatabase() }
-    private val campsitesDB by lazy { CampsitesDatabase() }
+    private val lotteryDB = LotteryDatabase()
+    private val reservationDB = ReservationDatabase()
+    private val campsitesDB = CampsitesDatabase()
 
     private val lotteries: List<Lottery> get() = lotteryDB.lotteries
     private val reservations: List<Reservation> get() = reservationDB.reservations
 
+    // The two date formats that can be saved in the database
+    private val fmt: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
+    private val dmy: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+
+
+    // Turns a saved date (yyyy-MM-dd or dd/MM/yyyy) into a LocalDate, or null if it can't be read
+    private fun parseAnyDate(text: String): LocalDate? {
+        val clean = text.trim()
+        return runCatching { LocalDate.parse(clean, fmt) }.getOrNull()
+            ?: runCatching { LocalDate.parse(clean, dmy) }.getOrNull()
+    }
 
     /**
-     Returns a list of the lotteries that have their campsites matching
-     the user result. Probably going to be done by some regex
-     **/
-    fun getResultsBySearch(searchResult: Triple<String, String, String>): List<Pair<Lottery, Campsite>> {
-        val name = searchResult.first.trim()
-        val guests = searchResult.third.toIntOrNull()
-        val nameRegex = Regex(Regex.escape(name), RegexOption.IGNORE_CASE)
+     * Returns the lotteries that have at least one campsite matching the user's search.
+     * Each result holds the lottery and the campsites in it that matched, so the screen
+     * can show the campsite information.
+     */
+    fun getLotteryResultsBySearch(searchResult: Quad<String, String, String, String>): List<LotteryResult> {
+        val (name, location, dates, occupancy) = searchResult
+        // 0 or empty means "no guest filter"
+        val minOccupancy = occupancy.toIntOrNull()?.takeIf { it > 0 }
 
-        return lotteries.flatMap { lottery ->
-            lottery.campsiteIds
-                .mapNotNull { getCampsiteById(it) }
-                .filter { c ->
-                    (name.isEmpty() || nameRegex.containsMatchIn(c.name)) &&
-                            (guests == null || c.occupancy >= guests)
+        // search dates -> LocalDate
+        val parts = dates.split(" - ")
+        val from = if (parts.size == 2) parseAnyDate(parts[0]) else null
+        val to = if (parts.size == 2) parseAnyDate(parts[1]) else null
+
+        return lotteries.mapNotNull { lottery ->
+            // use the lottery's campsite IDs to get the real campsite data
+            val matching = lottery.campsiteIds
+                .mapNotNull { campsiteId -> getCampsiteById(campsiteId) }
+                .filter { camp ->
+                    val campStart = parseAnyDate(camp.startDate)
+                    val campEnd = parseAnyDate(camp.endDate)
+
+                    (name.isBlank() || camp.name.contains(name, ignoreCase = true)) &&
+                            (location.isBlank() || camp.location.contains(location, ignoreCase = true)) &&
+                            (from == null || to == null ||
+                                    (campStart != null && campEnd != null &&
+                                            !campStart.isAfter(to) && !campEnd.isBefore(from))) &&
+                            (minOccupancy == null || camp.occupancy >= minOccupancy)
                 }
-                .map { c -> lottery to c }
+
+            // keep the lottery only if at least one of its campsites matched
+            if (matching.isEmpty()) null else LotteryResult(lottery, matching)
         }
     }
 
@@ -119,11 +156,12 @@ object EntrantCampsiteController {
         ReservationNotifications.notifyCancelled(context, campsite.name, reservation.startDate, reservation.endDate)
     }
 
-    fun toggleSearchResultsScreen(context: Context, userSearch: Triple<String,String,String>){
+    fun toggleSearchResultsScreen(context: Context, userSearch: Quad<String, String, String, String>) {
         val intent = Intent(context, CampsiteListScreen::class.java)
         intent.putExtra("search", userSearch.first)
-        intent.putExtra("dates", userSearch.second)
-        intent.putExtra("guests", userSearch.third)
+        intent.putExtra("location", userSearch.second)
+        intent.putExtra("dates", userSearch.third)
+        intent.putExtra("guests", userSearch.fourth)
         context.startActivity(intent)
     }
 

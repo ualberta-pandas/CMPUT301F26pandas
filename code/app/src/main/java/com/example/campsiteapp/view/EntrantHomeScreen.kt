@@ -35,6 +35,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
 import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -57,6 +58,7 @@ import com.example.campsiteapp.controller.ReservationCancellation
 import com.example.campsiteapp.model.Campsite
 import com.example.campsiteapp.data.DeviceIDs
 import com.example.campsiteapp.model.Lottery
+import com.example.campsiteapp.model.Quad
 import com.example.campsiteapp.ui.theme.CampsiteAppTheme
 import java.text.SimpleDateFormat
 import java.time.LocalDate
@@ -123,7 +125,7 @@ class EntrantHomeScreen : ComponentActivity() {
 @Composable
 fun EntrantHomeScreenView(
     modifier: Modifier = Modifier,
-    updateByUserSearch: (Triple<String, String, String>) -> Unit,
+    updateByUserSearch: (Quad<String, String, String, String>) -> Unit,
     deviceId: String,
 
     context: Activity,
@@ -133,8 +135,11 @@ fun EntrantHomeScreenView(
     openMessages: () -> Unit,
     openMultipleLotteryScreen: (Lottery) -> Unit
 ) {
+    var entrantSearch by remember { mutableStateOf("") }
+    var location by remember { mutableStateOf("") }
     var availableDates by remember { mutableStateOf("Select Dates") }
     var guestCount by remember { mutableIntStateOf(0) }
+    val filters = Quad(entrantSearch, location, availableDates, guestCount.toString())
     var showDatePicker by remember { mutableStateOf(false) }
     var showGuests by remember { mutableStateOf(false) }
 
@@ -261,6 +266,14 @@ fun EntrantHomeScreenView(
                 }
             }
 
+            Row() {
+                TextField(
+                    value = location,
+                    onValueChange = {location = it},
+                    label = {Text("Location")}
+                )
+            }
+
 
             Spacer(modifier = Modifier.height(64.dp))
 
@@ -280,22 +293,22 @@ fun EntrantHomeScreenView(
             Text("Your Pending Bookings", modifier = Modifier.padding(start = 16.dp))
 
             DisplayCampsitesAsCards(modifier = Modifier.fillMaxWidth(), lotteries = lotteries, onClickEvent = { lottery ->
-                    val hasOffer: Boolean = lottery.winners.any { it.winnerId == deviceId }
+                val hasOffer: Boolean = lottery.winners.any { it.winnerId == deviceId }
 
-                    // Not a multiple lottery
-                    if (lottery.campsiteIds.size == 1) {
-                        val campsite: Campsite? =
-                            EntrantCampsiteController.getCampsiteById(lottery.campsiteIds[0])
-                        if (campsite != null) {
-                            openEntrantOfferScreen(lottery, campsite, hasOffer)
-                        }
-                    } else {
-                        openMultipleLotteryScreen(lottery)
+                // Not a multiple lottery
+                if (lottery.campsiteIds.size == 1) {
+                    val campsite: Campsite? =
+                        EntrantCampsiteController.getCampsiteById(lottery.campsiteIds[0])
+                    if (campsite != null) {
+                        openEntrantOfferScreen(lottery, campsite, hasOffer)
                     }
+                } else {
+                    openMultipleLotteryScreen(lottery)
+                }
 
             },
-            getTextAttributes = { lottery ->
-                if (lottery.winners.any { it.winnerId == deviceId }) {
+                getTextAttributes = { lottery ->
+                    if (lottery.winners.any { it.winnerId == deviceId }) {
                         Pair(
                             "Campsite won - respond before ${lottery.bookingEndDate}",
                             Color(0xFFE6DDB0)
@@ -327,7 +340,7 @@ fun EntrantHomeScreenView(
             )
 
             IconButton(onClick = {
-               openMessages()
+                openMessages()
             }) {
                 Icon(
                     imageVector = Icons.Outlined.ChatBubbleOutline,
@@ -405,7 +418,7 @@ fun DisplayBookingsAsCards(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
 
-    ){
+        ){
         reservations.forEach { reservation ->
             val campsite: Campsite? = EntrantCampsiteController.getCampsiteById(reservation.campsiteId)
             val ratingText = if ((campsite?.ratingCount ?: 0) > 0)
@@ -452,7 +465,7 @@ fun DisplayBookingsAsCards(
                 }
             }
 
-                Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(12.dp))
         }
     }
 
