@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.core.content.IntentCompat
+import com.example.campsiteapp.controller.BookingAvailability
 import com.example.campsiteapp.controller.EntrantOfferController
 import com.example.campsiteapp.data.DeviceIDs
 import com.example.campsiteapp.model.Lottery
@@ -55,6 +56,12 @@ class EntrantOfferScreen : ComponentActivity() {
             val deviceId by produceState(initialValue = "") {
                 value = DeviceIDs(context).fetchDeviceId() ?: ""
             }
+            var bookedDays by remember { mutableStateOf(emptySet<String>()) }
+            LaunchedEffect(deviceId) {
+                if (deviceId.isNotEmpty() && hasOffer) {
+                    EntrantOfferController.loadBookedDays(lottery, deviceId) { bookedDays = it }
+                }
+            }
 
             CampsiteAppTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
@@ -62,6 +69,7 @@ class EntrantOfferScreen : ComponentActivity() {
                         lottery = lottery,
                         hasOffer = hasOffer,
                         deviceId = deviceId,
+                        bookedDays = bookedDays,
 
                         acceptUserOffer = {deviceId, lottery, startDate, endDate ->
                             EntrantOfferController.entrantAcceptOfferHandler(deviceId, lottery, startDate, endDate)
@@ -98,7 +106,8 @@ fun EntrantOfferView(
     rejectUserOffer: (deviceId: String, lottery: Lottery) -> Unit,
     downloadUserOffer: (deviceId: String, reservation: Reservation) -> Unit,
 
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    bookedDays: Set<String> = emptySet(),
 ) {
 
     val offerAccepted = remember { mutableStateOf(false) }
@@ -160,9 +169,11 @@ fun EntrantOfferView(
                 )
 
                 if (showPicker) {
+                    val (startLimit, endLimit) = BookingAvailability.bookableRange(lottery)
                     DateRangeDialog(
-                        startLimit = lottery.campsite.startDate,
-                        endLimit = lottery.campsite.endDate,
+                        startLimit = startLimit,
+                        endLimit = endLimit,
+                        bookedDays = bookedDays,
                         onDismiss = { showPicker = false },
                         onConfirm = { start, end ->
                             startDate = start
