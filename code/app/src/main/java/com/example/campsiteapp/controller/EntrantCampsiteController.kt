@@ -20,6 +20,7 @@ import com.example.campsiteapp.view.MessagesActivity
 import com.example.campsiteapp.view.MultipleLotteryScreen
 import com.example.campsiteapp.view.ProfileActivity
 import com.example.campsiteapp.view.ReservationDetailsScreen
+import java.time.LocalDate
 
 
 object EntrantCampsiteController {
@@ -166,5 +167,45 @@ object EntrantCampsiteController {
         val intent = Intent(context, MultipleLotteryScreen::class.java)
         intent.putExtra("lottery", lottery)
         context.startActivity(intent)
+    }
+
+    fun openScannedCampsite(
+        context: Context,
+        scannedRaw: String,
+        onNotFound: () -> Unit = {}
+    ) {
+        val campsiteId = scannedRaw.trim()
+        if (campsiteId.isEmpty()) {
+            onNotFound()
+            return
+        }
+
+        val today = LocalDate.now().toString()
+        val launchWithCampsite: (Campsite) -> Unit = { campsite ->
+            val matchingLotteries = lotteries.filter { campsite.id in it.campsiteIds }
+            val activeLottery = matchingLotteries.firstOrNull {
+                it.lotteryStartDate <= today && it.lotteryEndDate >= today
+            } ?: matchingLotteries.firstOrNull()
+            ?: Lottery(campsiteIds = listOf(campsite.id))
+
+            val intent = Intent(context, CampsiteDetailsScreen::class.java).apply {
+                putExtra("campsite", campsite)
+                putExtra("lottery", activeLottery)
+            }
+            context.startActivity(intent)
+        }
+
+        val cached = getCampsiteById(campsiteId)
+        if (cached != null) {
+            launchWithCampsite(cached)
+        } else {
+            campsitesDB.fetchCampsiteById(campsiteId) { fetched ->
+                if (fetched != null) {
+                    launchWithCampsite(fetched)
+                } else {
+                    onNotFound()
+                }
+            }
+        }
     }
 }
