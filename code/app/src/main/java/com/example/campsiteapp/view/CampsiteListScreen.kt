@@ -18,12 +18,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Search
@@ -31,7 +29,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,16 +45,15 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.campsiteapp.ui.theme.CampsiteAppTheme
-
 import com.example.campsiteapp.model.Lottery
-
 import com.example.campsiteapp.controller.EntrantCampsiteController
-
 import com.example.campsiteapp.controller.EntrantCampsiteController.toggleSearchResultsScreen
 import com.example.campsiteapp.controller.EntrantCampsiteController.toggleCampsiteDetailsScreen
 import com.example.campsiteapp.view.components.EntrantScreenHeader
 import java.time.LocalDate
-
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.example.campsiteapp.model.CampsiteListing
 private val pill = RoundedCornerShape(50)
 
 class CampsiteListScreen : ComponentActivity() {
@@ -82,12 +78,20 @@ class CampsiteListScreen : ComponentActivity() {
                             toggleSearchResultsScreen(this@CampsiteListScreen, newSearch)
                             finish()
                         },
-                        onLotteryClick = {lotteryId ->
-                            toggleCampsiteDetailsScreen(this@CampsiteListScreen, lotteryId)
+//                        onLotteryClick = {lotteryId ->
+//                            toggleCampsiteDetailsScreen(this@CampsiteListScreen, lotteryId)
+//                            finish()
+//                        },
+                        onCampsiteClick = { campsiteId ->
+                            EntrantCampsiteController.toggleCampsiteDetailsByCampsiteId(
+                                this@CampsiteListScreen,
+                                campsiteId
+                            )
                             finish()
                         },
                         context = this@CampsiteListScreen,
-                        lotteries = EntrantCampsiteController.getResultsBySearch(searchResult), // Know that campsites is based on the lottery database
+//                        lotteries = EntrantCampsiteController.getResultsBySearch(searchResult), // Know that campsites is based on the lottery database
+                        listings = EntrantCampsiteController.getListingBySearch(searchResult)
                     )
 
                 }
@@ -103,9 +107,11 @@ class CampsiteListScreen : ComponentActivity() {
 fun CampsiteListView(
     modifier: Modifier = Modifier,
     updateByUserSearch: (search: Triple<String, String, String>) -> Unit,
-    onLotteryClick: (String) -> Unit,
+//    onLotteryClick: (String) -> Unit,
+    onCampsiteClick: (campsiteId: String) -> Unit,
     context: Activity,
-    lotteries: List<Lottery>,
+//    lotteries: List<Lottery>,
+    listings: List<CampsiteListing>
 ) {
     var availableDates by remember { mutableStateOf("Select Dates") }
     var guestCount by remember { mutableStateOf("Guest Count") }

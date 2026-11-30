@@ -70,7 +70,7 @@ import com.example.campsiteapp.view.components.ScreenScaffold
 import com.example.campsiteapp.data.MessagesDatabase
 import com.example.campsiteapp.model.Chat
 import com.example.campsiteapp.model.Reservation
-import com.example.campsiteapp.model.ReservationDatabase
+import com.example.campsiteapp.data.ReservationDatabase
 import com.example.campsiteapp.view.components.CustomPopup
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
