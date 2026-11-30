@@ -83,4 +83,16 @@ dependencies {
     implementation("com.google.firebase:firebase-firestore")
 
     implementation("androidx.navigation:navigation-compose:2.8.0")
+
+
+    testImplementation("io.mockk:mockk:1.13.17")
+//    testImplementation("net.bytebuddy:byte-buddy:1.15.11")
+//    testImplementation("net.bytebuddy:byte-buddy-agent:1.15.11")
+}
+
+tasks.withType<Test>().configureEach {
+   jvmArgs(
+        "-Dnet.bytebuddy.experimental=true",
+        "-XX:+EnableDynamicAgentLoading"
+    )
 }

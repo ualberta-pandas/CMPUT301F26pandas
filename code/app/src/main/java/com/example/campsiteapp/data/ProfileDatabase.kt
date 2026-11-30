@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import com.example.campsiteapp.model.User
 import com.google.firebase.Firebase
+import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.firestore
 import kotlinx.coroutines.tasks.await
 
@@ -24,9 +25,9 @@ import kotlinx.coroutines.tasks.await
  * @property _profiles a mutableStateListOf profiles (User class objects), updated with values from profilesRef
  * @property profilesRef has the collection of profiles stored in the database, updated via snapshot listener
  */
-class ProfileDatabase {
+class ProfileDatabase ( private val db: FirebaseFirestore = Firebase.firestore ){
     private val _profiles = mutableStateListOf<User>()
-    private val profilesRef = Firebase.firestore.collection("profiles")
+    private val profilesRef = db.collection("profiles")
 
     /**
      * Adds a profile to the database

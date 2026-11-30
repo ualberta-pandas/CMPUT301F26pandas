@@ -7,11 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.platform.LocalContext
-import androidx.navigation.NavController
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.rememberNavController
 import com.example.campsiteapp.data.DeviceIDs
-import com.example.campsiteapp.data.ProfileDatabase
 import com.example.campsiteapp.ui.theme.CampsiteAppTheme
 
 /**
