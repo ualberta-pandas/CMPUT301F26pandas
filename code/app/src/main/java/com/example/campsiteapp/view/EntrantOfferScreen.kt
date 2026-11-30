@@ -2,6 +2,7 @@ package com.example.campsiteapp.view
 
 import android.app.Activity
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -9,7 +10,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material3.*
@@ -21,6 +24,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Popup
 import androidx.core.content.IntentCompat
 import com.example.campsiteapp.controller.EntrantOfferController
 import com.example.campsiteapp.data.DeviceIDs
@@ -31,6 +35,8 @@ import com.example.campsiteapp.view.components.CampsiteDetailsCard
 import com.example.campsiteapp.view.components.DateRangeDialog
 import com.example.campsiteapp.view.components.EntrantScreenHeader
 import com.example.campsiteapp.view.components.GuestCountDialog
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 
 private val pill = RoundedCornerShape(50)
 
@@ -100,6 +106,9 @@ fun EntrantOfferView(
 
     var startDate by remember { mutableStateOf("") }
     var endDate by remember { mutableStateOf("") }
+
+    var showReviewRulesPopup by remember { mutableStateOf(false) }
+    var rulesReviewed by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier.fillMaxSize()
@@ -196,17 +205,25 @@ fun EntrantOfferView(
                 reservation = reservation,
                 startDate = startDate,
                 endDate = endDate,
-                )
+                reviewRulesPopup = {
+                    showReviewRulesPopup = true
+                },
+                rulesReviewed = rulesReviewed
+            )
         }
-
-        if (offerAccepted.value || offerRejected.value){
-            DownloadOffer(
-                downloadUserOffer,
-                offerRejected,
-                deviceId = deviceId,
-                reservation = reservation
-                )
-        }
+    }
+    if (showReviewRulesPopup){
+        ReviewRulesPopup(
+            lottery.campsite.rules,
+            {
+                rulesReviewed = true
+                showReviewRulesPopup = false
+            },
+            {
+                rulesReviewed = false
+                showReviewRulesPopup = false
+            }
+        )
     }
 }
 
@@ -215,13 +232,14 @@ fun AcceptRejectOffer(
     lottery: Lottery,
     acceptUserOffer: (deviceId: String, lottery: Lottery, startDate: String, endDate: String) -> Reservation,
     rejectUserOffer: (String, Lottery) -> Unit,
-
     offerAccepted: MutableState<Boolean>,
     offerRejected: MutableState<Boolean>,
     reservation: MutableState<Reservation?>,
     startDate: String,
     endDate: String,
-    deviceId: String
+    deviceId: String,
+    reviewRulesPopup: () -> Unit,
+    rulesReviewed: Boolean
 ){
     Row(
         modifier = Modifier
@@ -239,14 +257,16 @@ fun AcceptRejectOffer(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal= 16.dp, vertical = 4.dp),
+            .padding(horizontal = 16.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally)
     ) {
+
+        var acceptClicked by remember { mutableStateOf(false) }
         Button(
             onClick = {
-                offerAccepted.value = true
-                offerRejected.value = false
-                reservation.value = acceptUserOffer(deviceId, lottery, startDate, endDate)
+                reviewRulesPopup()
+                acceptClicked = true
+                Log.d("debug","$rulesReviewed")
             },
             shape = pill,
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB5C7BE)),
@@ -259,6 +279,11 @@ fun AcceptRejectOffer(
                 text = "Accept Offer",
                 fontSize = 16.sp
             )
+        }
+        if ( rulesReviewed && acceptClicked ){
+            offerAccepted.value = true
+            offerRejected.value = false
+            reservation.value = acceptUserOffer(deviceId, lottery, startDate, endDate)
         }
 
         Button(
@@ -330,6 +355,97 @@ fun DownloadOffer(
                     .height(40.dp)
             ) {
                 Icon(Icons.Outlined.Download, contentDescription = "download confirmation CSV")
+            }
+        }
+    }
+}
+
+/**
+ * Displays popup prompting user confirmation
+ *
+ * Shows campsite rules and prompts user to confirm they have read them
+ * Has different behavior for clicking off (not confirming) and pressing the confirm button
+ *
+ * @param rules the rules of the associated campsite
+ * @param onConfirm callback for behavior upon confirming
+ * @param onDismiss callback for behavior upon clicking off
+ */
+@Composable
+fun ReviewRulesPopup(
+    rules: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+){
+    val modifier = Modifier
+    Box(
+        modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.3f))
+    )
+    Popup(
+        alignment = Alignment.Center,
+        //this does not confirm
+        onDismissRequest = {
+            onDismiss()
+        }
+    ) {
+        Box(
+            modifier
+                .padding(16.dp)
+                .fillMaxWidth()
+                .background(Color.White, shape = RoundedCornerShape(16.dp))
+        ) {
+            Column(
+                modifier
+                    .padding(16.dp)
+            ) {
+                Box(
+                    modifier
+                        .fillMaxWidth()
+                ) {
+                    Text(
+                        "Review Campsite Rules",
+                        modifier
+                            .padding(4.dp)
+                            .align(Alignment.Center)
+                    )
+                }
+
+                Row(
+                    modifier
+                        .fillMaxWidth()
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Box(
+                        modifier
+                            .heightIn(max = 200.dp)
+                            .verticalScroll(rememberScrollState())
+                            .padding(25.dp)
+                    ) {
+                        Text(
+                            rules
+                        )
+                    }
+                }
+                Row(
+                    modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    //confirm and close popup
+                    Button(
+                        onClick = {
+                            onConfirm()
+                        },
+                        modifier.padding(4.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color.DarkGray,
+                            contentColor = Color.White
+                        )
+                    ) {
+                        Text("I have read the campsite rules")
+                    }
+                }
             }
         }
     }
