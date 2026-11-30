@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.campsiteapp.controller.EntrantCampsiteController
 import com.example.campsiteapp.controller.EntrantOfferController
+import com.example.campsiteapp.controller.ReservationCancellation
 
 import com.example.campsiteapp.model.Campsite
 import com.example.campsiteapp.data.DeviceIDs
@@ -109,6 +110,9 @@ class EntrantHomeScreen : ComponentActivity() {
                             EntrantCampsiteController.toggleMessagesScreen(this@EntrantHomeScreen, deviceId)
                         },
 
+                        openMultipleLotteryScreen = { lottery ->
+                            EntrantCampsiteController.toggleMultipleLotteryScreen(this@EntrantHomeScreen, lottery)
+                        },
 
                         context = this@EntrantHomeScreen,
                     )
@@ -128,7 +132,8 @@ fun EntrantHomeScreenView(
     openEntrantOfferScreen: (lottery: Lottery, campsite: Campsite,  hasOffer: Boolean) -> Unit,
     openReservationDetailsScreen: (Reservation) -> Unit,
     openPastReservationsScreen: () -> Unit,
-    openMessages: () -> Unit
+    openMessages: () -> Unit,
+    openMultipleLotteryScreen: (Lottery) -> Unit
 ) {
     var entrantSearch by remember { mutableStateOf("") }
     var location by remember { mutableStateOf("") }
@@ -276,35 +281,6 @@ fun EntrantHomeScreenView(
             val lotteries = EntrantCampsiteController.getLotteriesById(deviceId)
             android.util.Log.d("HOME", "deviceId=$deviceId lotteries=${lotteries.size}")
 
-            // What happens when a lottery card is tapped (used by pending bookings and search results)
-            val onLotteryClick: (Lottery) -> Unit = { lottery ->
-                val hasOffer: Boolean = lottery.winners.any { it.winnerId == deviceId }
-
-                // Not a multiple lottery
-                if (lottery.campsiteIds.size == 1) {
-                    val campsite: Campsite? = EntrantCampsiteController.getCampsiteById(lottery.campsiteIds[0])
-                    if (campsite != null) {
-                        openEntrantOfferScreen(lottery, campsite, hasOffer)
-                    }
-                } else {
-                    // TODO: Multiple Lottery selection
-                }
-            }
-
-            // The text and colour shown on a lottery card
-            val lotteryTextAttributes: (Lottery) -> Pair<String, Color> = { lottery ->
-                if (lottery.winners.any { it.winnerId == deviceId }) {
-                    Pair(
-                        "Campsite won - respond before ${lottery.bookingEndDate}",
-                        Color(0xFFE6DDB0)
-                    )
-                } else if (lottery.lotteryEndDate <= LocalDate.now().toString()) {
-                    Pair("Entered in lottery", Color(0xFFD9D9D9))
-                } else {
-                    Pair("Entered in lottery", Color(0xFFD9D9D9))
-                }
-            }
-
 
             Text("Your Confirmed Bookings", modifier = Modifier.padding(start = 16.dp))
             DisplayBookingsAsCards(
@@ -316,36 +292,34 @@ fun EntrantHomeScreenView(
             Spacer(modifier = Modifier.height(32.dp))
             Text("Your Pending Bookings", modifier = Modifier.padding(start = 16.dp))
 
-            DisplayCampsitesAsCards(
-                modifier = Modifier.fillMaxWidth(),
-                lotteries = lotteries,
-                onClickEvent = onLotteryClick,
-                getTextAttributes = lotteryTextAttributes
-            )
+            DisplayCampsitesAsCards(modifier = Modifier.fillMaxWidth(), lotteries = lotteries, onClickEvent = { lottery ->
+                val hasOffer: Boolean = lottery.winners.any { it.winnerId == deviceId }
 
-            // Search results show up once the person picks dates or a guest count
-            val isSearching = availableDates != "Select Dates" || guestCount > 0
-            if (isSearching) {
-                Spacer(modifier = Modifier.height(32.dp))
-                Text("Search Results", modifier = Modifier.padding(start = 16.dp))
-
-                val results = EntrantCampsiteController.getLotteryResultsBySearch(filters)
-
-                if (results.isEmpty()) {
-                    Text(
-                        text = "No lotteries match your search",
-                        color = Color.Gray,
-                        modifier = Modifier.padding(start = 16.dp, top = 8.dp)
-                    )
+                // Not a multiple lottery
+                if (lottery.campsiteIds.size == 1) {
+                    val campsite: Campsite? =
+                        EntrantCampsiteController.getCampsiteById(lottery.campsiteIds[0])
+                    if (campsite != null) {
+                        openEntrantOfferScreen(lottery, campsite, hasOffer)
+                    }
                 } else {
-                    DisplayCampsitesAsCards(
-                        modifier = Modifier.fillMaxWidth(),
-                        lotteries = results.map { it.lottery },
-                        onClickEvent = onLotteryClick,
-                        getTextAttributes = lotteryTextAttributes
-                    )
+                    openMultipleLotteryScreen(lottery)
                 }
-            }
+
+            },
+                getTextAttributes = { lottery ->
+                    if (lottery.winners.any { it.winnerId == deviceId }) {
+                        Pair(
+                            "Campsite won - respond before ${lottery.bookingEndDate}",
+                            Color(0xFFE6DDB0)
+                        )
+                    } else if (lottery.lotteryEndDate <= LocalDate.now().toString()) {
+                        Pair("Entered in lottery", Color(0xFFD9D9D9))
+                    } else {
+                        Pair("Entered in lottery", Color(0xFFD9D9D9))
+                    }
+                }
+            )
         }
 
         Row(
@@ -454,7 +428,7 @@ fun DisplayBookingsAsCards(
 
             Box(
                 modifier = Modifier
-                    .size(width = 350.dp, height = 170.dp)
+                    .size(width = 350.dp, height = 190.dp)
                     .border(1.dp, Color.LightGray, RoundedCornerShape(14.dp))
                     .clickable { onReservationEvent(reservation) }
             ) {
@@ -471,10 +445,13 @@ fun DisplayBookingsAsCards(
                     )
                     Text(text = "Available from ${campsite?.startDate ?: ""}", fontSize = 12.sp)
 
-                    val status: Pair<String, Color> = Pair(
-                        "Booked - Cancel Before ${campsite?.startDate ?: ""}",
-                        Color(0xFFB5C7BE)
-                    )
+                    val deadline = ReservationCancellation.cancelDeadline(reservation)
+                    val status: Pair<String, Color> = when {
+                        deadline.isBlank() -> Pair("Booked", Color(0xFFB5C7BE))
+                        ReservationCancellation.canCancel(reservation) ->
+                            Pair("Booked - Cancel before $deadline", Color(0xFFB5C7BE))
+                        else -> Pair("Booked - Can no longer cancel", Color(0xFFB5C7BE))
+                    }
                     Text(
                         text = status.first,
                         color = Color.Black,
