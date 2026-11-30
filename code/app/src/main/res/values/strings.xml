@@ -30,6 +30,10 @@
     <string name="label_rules">Rules and Cancellation Policy</string>
     <string name="remove_campsite_title">Remove Campsite</string>
     <string name="remove_campsite_message">Are you sure you want to remove this campsite listing?</string>
+    <string name="label_ratings">Ratings</string>
+    <string name="rating_by">%1$s: %2$d/5 stars</string>
+    <string name="remove_rating_title">Remove Rating</string>
+    <string name="remove_rating_message">Are you sure you want to remove this rating?</string>
 
     <!-- Profiles -->
     <string name="profiles_title">Profiles</string>
