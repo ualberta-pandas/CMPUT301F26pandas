@@ -18,6 +18,8 @@ import com.google.firebase.firestore.firestore
 
 
 fun saveRating(campsiteId: String, deviceId: String, newStars: Int) {
+
+    if (newStars !in 1..5) return
     val db = Firebase.firestore
     val campsiteRef = db.collection("campsites").document(campsiteId)
     val ratingRef = campsiteRef.collection("ratings").document(deviceId)

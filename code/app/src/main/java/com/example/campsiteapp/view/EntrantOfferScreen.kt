@@ -101,6 +101,8 @@ fun EntrantOfferView(
     modifier: Modifier = Modifier
 ) {
 
+
+
     var entrantSearch by remember { mutableStateOf("") }
     var menuOpen by remember { mutableStateOf(false) }
     val offerAccepted = remember { mutableStateOf(false) }
@@ -119,9 +121,11 @@ fun EntrantOfferView(
             updateByUserSearch = {}
         )
 
+        val campsite = lottery.campsite
+
         CampsiteDetailsCard(
             modifier = Modifier.weight(1f),
-            lottery = lottery,
+            campsite = campsite,
             ExitHandler = {}
         )
 

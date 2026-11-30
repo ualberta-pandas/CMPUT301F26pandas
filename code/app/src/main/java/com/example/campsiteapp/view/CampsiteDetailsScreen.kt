@@ -208,7 +208,7 @@ fun CampsiteView(
 
         CampsiteDetailsCard(
             modifier = Modifier.weight(1f),
-            lottery = lottery,
+            campsite = campsiteSelection,
             ExitHandler = onBack
         )
 
