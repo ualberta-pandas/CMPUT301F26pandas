@@ -10,6 +10,7 @@ import androidx.annotation.RequiresApi
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.platform.LocalContext
+import com.example.campsiteapp.controller.OwnerReservationsController
 import com.example.campsiteapp.data.CampsitesDatabase
 import com.example.campsiteapp.data.DeviceIDs
 import com.example.campsiteapp.data.LotteryDatabase
@@ -26,6 +27,7 @@ class OwnerActivity: ComponentActivity() {
 
         val campsitesDatabase = CampsitesDatabase()
         val lotteryDatabase = LotteryDatabase()
+        val reservationController = OwnerReservationsController()
         setContent {
 
             val context = LocalContext.current
@@ -38,7 +40,7 @@ class OwnerActivity: ComponentActivity() {
                 if (deviceId.isNotEmpty()){
 
 
-                OwnerHomeScreen(campsitesDatabase, lotteryDatabase, deviceId = deviceId, onBack = {finish()})
+                OwnerHomeScreen(campsitesDatabase, lotteryDatabase, deviceId = deviceId, reservationController = reservationController, onBack = {finish()})
             }
 
             }
