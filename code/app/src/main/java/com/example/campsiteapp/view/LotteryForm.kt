@@ -10,9 +10,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -22,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -38,6 +43,7 @@ fun LotteryForm(
     campsites: List<Campsite>,
     onSave: (Lottery) -> String?,
     onClose: () -> Unit,
+    currentOwnerId: String = ""
 ) {
     var selectedIds by remember(initial) { mutableStateOf(initial?.campsiteIds?.toSet() ?: emptySet()) }
     var lotteryStart by remember(initial) { mutableStateOf(initial?.lotteryStartDate ?: "") }
@@ -47,6 +53,17 @@ fun LotteryForm(
     var winners by remember(initial) { mutableStateOf((initial?.numWinners ?: 1).toString()) }
     var capacity by remember(initial) { mutableStateOf(initial?.waitlistMax?.toString() ?: "")}
     var error by remember { mutableStateOf<String?>(null) }
+
+    val (myCampsites, otherCampsites) = remember(campsites, currentOwnerId) {
+        if (currentOwnerId.isBlank()) {
+            campsites to emptyList()
+        } else {
+            campsites.partition { it.ownerId == currentOwnerId }
+        }
+    }
+    var showOtherCampsites by remember(initial, otherCampsites) {
+        mutableStateOf(otherCampsites.any { it.id in selectedIds })
+    }
 
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -64,22 +81,58 @@ fun LotteryForm(
                 style = MaterialTheme.typography.titleLarge
             )
 
-            Text("Campsites in this lottery", fontWeight = FontWeight.Bold)
-            campsites.forEach { campsite ->
+            Text("My Campsites", fontWeight = FontWeight.Bold)
+            myCampsites.forEach { campsite ->
+                CampsiteCheckboxRow(
+                    campsite = campsite,
+                    label = campsite.name,
+                    checked = campsite.id in selectedIds,
+                    onToggle = {
+                        selectedIds = if (campsite.id in selectedIds) {
+                            selectedIds - campsite.id
+                        } else {
+                            selectedIds + campsite.id
+                        }
+                    }
+                )
+            }
+
+            if (otherCampsites.isNotEmpty()) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .testTag("campsiteCheckbox-${campsite.id}")
-                        .clickable {
-                            selectedIds = if(campsite.id in selectedIds) {
-                                selectedIds - campsite.id
-                            } else {
-                                selectedIds + campsite.id
-                            }
-                        }
+                        .testTag("otherCampsitesToggle")
+                        .clickable { showOtherCampsites = !showOtherCampsites }
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Checkbox(checked = campsite.id in selectedIds, onCheckedChange = null)
-                    Text(campsite.name, modifier = Modifier.padding(start = 8.dp))
+                    Text(
+                        "Other Owners' Campsites (${otherCampsites.size})",
+                        fontWeight = FontWeight.Bold
+                    )
+                    Icon(
+                        imageVector = if (showOtherCampsites) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                        contentDescription = if (showOtherCampsites) "Collapse other owners' campsites" else "Expand other owners' campsites"
+                    )
+                }
+
+                if (showOtherCampsites) {
+                    otherCampsites.forEach { campsite ->
+                        val ownerLabel = campsite.owner.ifBlank { "Other owner" }
+                        CampsiteCheckboxRow(
+                            campsite = campsite,
+                            label = "${campsite.name} ($ownerLabel)",
+                            checked = campsite.id in selectedIds,
+                            onToggle = {
+                                selectedIds = if (campsite.id in selectedIds) {
+                                    selectedIds - campsite.id
+                                } else {
+                                    selectedIds + campsite.id
+                                }
+                            }
+                        )
+                    }
                 }
             }
 
@@ -162,6 +215,25 @@ fun LotteryForm(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun CampsiteCheckboxRow(
+    campsite: Campsite,
+    label: String,
+    checked: Boolean,
+    onToggle: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("campsiteCheckbox-${campsite.id}")
+            .clickable(onClick = onToggle),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Checkbox(checked = checked, onCheckedChange = null)
+        Text(label, modifier = Modifier.padding(start = 8.dp))
     }
 }
 
