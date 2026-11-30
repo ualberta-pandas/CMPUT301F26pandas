@@ -57,7 +57,7 @@ object EntrantOfferController {
      */
     fun entrantRejectOfferHandler(deviceId: String, lottery: Lottery){
         lottery.waitlist.remove(deviceId)
-        lottery.winners.remove(deviceId)
+        lottery.winners.removeAll { it.winnerId == deviceId }
 
         PoolingSystem.drawLotteryWinner(lottery)
         lotteryDB.updateLottery(lottery)

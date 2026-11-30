@@ -34,16 +34,19 @@ object EntrantCampsiteController {
      Returns a list of the lotteries that have their campsites matching
      the user result. filters campsites by lotteries (quote AI specifically for the Kotlin regex)
      **/
-    fun getResultsBySearch(searchResult: Triple<String, String, String>): List<Lottery> {
+    fun getResultsBySearch(searchResult: Triple<String, String, String>): List<Pair<Lottery, Campsite>> {
         val name = searchResult.first.trim()
         val guests = searchResult.third.toIntOrNull()
         val nameRegex = Regex(Regex.escape(name), RegexOption.IGNORE_CASE)
 
-        return lotteries.filter { lottery ->
-            lottery.campsiteIds.mapNotNull { getCampsiteById(it) }.any { c ->
-                (name.isEmpty() || nameRegex.containsMatchIn(c.name)) &&
-                        (guests == null || c.occupancy >= guests)
-            }
+        return lotteries.flatMap { lottery ->
+            lottery.campsiteIds
+                .mapNotNull { getCampsiteById(it) }
+                .filter { c ->
+                    (name.isEmpty() || nameRegex.containsMatchIn(c.name)) &&
+                            (guests == null || c.occupancy >= guests)
+                }
+                .map { c -> lottery to c }
         }
     }
     fun getLotteriesById(deviceId: String): List<Lottery>{

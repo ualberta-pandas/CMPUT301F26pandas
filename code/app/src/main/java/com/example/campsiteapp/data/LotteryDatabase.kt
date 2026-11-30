@@ -27,7 +27,7 @@ class LotteryDatabase : LotteryStorage {
 
             _lotteries.clear()
             snapshots?.documents?.forEach { document ->
-                document.toObject(Lottery::class.java)?.let { lottery ->
+                runCatching { document.toObject(Lottery::class.java) }.getOrNull()?.let { lottery ->
                     _lotteries.add(lottery.copy(id=document.id))
                 }
             }
