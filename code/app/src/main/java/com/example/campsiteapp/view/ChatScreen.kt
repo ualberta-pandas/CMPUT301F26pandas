@@ -85,6 +85,7 @@ import com.example.campsiteapp.ui.theme.themeDarkGreen
 import com.example.campsiteapp.view.components.ProfilePicture
 import com.example.campsiteapp.view.components.ProfilePictureOptionButton
 import com.example.campsiteapp.view.components.ScreenScaffold
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /**
@@ -139,273 +140,284 @@ fun ChatScreen(
         val messagesFlow = remember(initialChat.chatId) {
             messagesDatabase.messagesListener(initialChat.chatId)
         }
-        val messages by messagesFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+        val messages by messagesFlow.collectAsStateWithLifecycle(initialValue = null)
         val chatUpdateFlow = remember(initialChat.chatId) {
             messagesDatabase.chatUpdateListener(initialChat.chatId)
         }
         //chat needs to be maintained so it can be updated more easily
         val chat by chatUpdateFlow.collectAsStateWithLifecycle(initialValue = initialChat)
 
-        //scroll to newest message when a message is added
-        LaunchedEffect(
-            messages.size,
-            //lastMessageId
-        ) {
-            if (messages.isNotEmpty()) {
-                listState.animateScrollToItem(messages.lastIndex)
-            }
-        }
-
-        fun onImageRemove() {
-            imageUri = null
-        }
-
-        fun onImageSelected(uri: Uri?) {
-            imageUri = uri
-        }
-
-        val imagePicker =
-            rememberLauncherForActivityResult(
-                contract = ActivityResultContracts.PickVisualMedia()
-            ) { uri ->
-                onImageSelected(uri)
-            }
-
-        var messageText by remember { mutableStateOf("") }
-        ScreenScaffold(
-            chatTitle,
-            {
-                if(messages.isEmpty()){
-                    messagesDatabase.deleteEmptyChat(chat)
-                }
-                messagesDatabase.removeListener()
-                onBack()
-            },
-            {},
-            {
-                Column(
-                    modifier = Modifier
-                        .padding(top = TopAppBarDefaults.TopAppBarExpandedHeight)
-                ) {
-
-                    LazyColumn(
-                        state = listState,
-                        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.Bottom),
-                        contentPadding = PaddingValues(
-                            top = TopAppBarDefaults.TopAppBarExpandedHeight,
-                            bottom = 8.dp
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                    ) {
-                        items(
-                            items = messages,
-                            key = { item -> item.messageId }
-                        ) { message ->
-
-                            //preloaded fields for message so database accesses aren't triggered on recomposition
-                            var profileImage = ""
-                            var name = ""
-                            if ((message.senderId == userDeviceId)) {
-                                if (userProfile != null) {
-                                    profileImage = userProfile!!.profileImage
-                                }
-                                name = "You"
-                            } else if ((message.senderId == recipientDeviceId) && (recipientProfile != null)) {
-                                profileImage = recipientProfile!!.profileImage
-                                name = recipientProfile!!.name
-                            }
-                            if (name == "") {
-                                name = "User"
-                            }
-
-                            DisplayMessage(
-                                profileImage,
-                                message.messageText,
-                                name,
-                                message.timestamp?.toDate().toString(),
-                                message.image
-                            )
-                        }
-                    }
-                    Row(
-                        modifier = Modifier
-                            .imePadding()
-                            .padding(10.dp)
-                            .fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center,
-                    ) {
-                        OutlinedTextField(
-                            value = messageText,
-                            onValueChange = { messageText = it },
-                            placeholder = { Text("Message $chatTitle") },
-                            modifier = Modifier
-                                .padding(10.dp)
-                                .weight(1f)
-                                .fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp)
-                        )
-
-                        //click to change image/open image picker
-                        FilledIconButton(
-                            onClick = {
-                                imagePicker.launch(
-                                    PickVisualMediaRequest(
-                                        ActivityResultContracts.PickVisualMedia.ImageOnly
-                                    )
-                                )
-                            },
-                            modifier = Modifier
-                                //.weight(1f)
-                                .size(36.dp)
-                                .align(Alignment.CenterVertically),
-                            shape = CircleShape,
-                            colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = Color.DarkGray,
-                                contentColor = Color.White,
-                            ),
-
-                            ) {
-                            Icon(
-                                imageVector = Icons.Default.Add,
-                                "Add image button",
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .padding(6.dp)
-                            )
-                        }
-                        Spacer(
-                            modifier = Modifier
-                                .width(6.dp)
-                        )
-
-                        val context = LocalContext.current
-                        //Click to send the message
-                        FilledIconButton(
-                            onClick = {
-                                if ((messageText.isNotBlank())||(imageUri!=null)) {
-                                    val message = Message()
-                                    message.messageText = messageText
-                                    message.senderId = userDeviceId
-                                    message.senderName = userProfile?.name ?: "User"
-                                    val messageUri = imageUri
-
-
-                                    scope.launch {
-                                            //Upload image if one was chosen
-                                            if (messageUri != null) {
-                                                message.image  =
-                                                    imageUploadService.uploadImage(
-                                                        context,
-                                                        messageUri,
-                                                        userDeviceId
-                                                    )
-                                           }
-                                        messagesDatabase.addMessageToChat(chat, message)
-                                    }
-                                    messageText = ""
-                                    imageUri = null
-                                }
-                            },
-                            modifier = Modifier
-                                //.weight(1f)
-                                .size(36.dp)
-                                .align(Alignment.CenterVertically),
-                            shape = CircleShape,
-                            colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = themeDarkGreen,
-                                contentColor = Color.White,
-                            ),
-
-                            ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.Send,
-                                "Send button",
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .padding(6.dp)
-                            )
-                        }
-                    }
-                }
-            }
-        )
-        //show when an image is selected
-        if (imageUri != null) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .padding(
-                        top = TopAppBarDefaults.TopAppBarExpandedHeight,
-                        start = 15.dp,
-                        end = 15.dp,
-                        bottom = 85.dp
-                    )
-                    .imePadding()
+            //scroll to newest message when a message is added
+            LaunchedEffect(
+                messages?.lastOrNull()?.messageId
             ) {
+                if (!messages.isNullOrEmpty()) {
+                    listState.animateScrollToItem(messages!!.lastIndex)
+                }
+            }
+
+            fun onImageRemove() {
+                imageUri = null
+            }
+
+            fun onImageSelected(uri: Uri?) {
+                imageUri = uri
+            }
+
+            val imagePicker =
+                rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.PickVisualMedia()
+                ) { uri ->
+                    onImageSelected(uri)
+                }
+
+            var messageText by remember { mutableStateOf("") }
+            ScreenScaffold(
+                chatTitle,
+                {
+                    if ((messages!=null)&&(messages!!.isEmpty())) {
+                        messagesDatabase.deleteEmptyChat(chat)
+                    }
+                    messagesDatabase.removeListener()
+                    onBack()
+                },
+                {},
+                {
+                    if (messages != null) {
+                        Column(
+                            modifier = Modifier
+                                .padding(top = TopAppBarDefaults.TopAppBarExpandedHeight)
+                        ) {
+
+                            LazyColumn(
+                                state = listState,
+                                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.Bottom),
+                                contentPadding = PaddingValues(
+                                    top = TopAppBarDefaults.TopAppBarExpandedHeight,
+                                    bottom = 8.dp
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth()
+                            ) {
+                                items(
+                                    items = messages?:emptyList(),
+                                    key = { item -> item.messageId }
+                                ) { message ->
+
+                                    //preloaded fields for message so database accesses aren't triggered on recomposition
+                                    var profileImage = ""
+                                    var name = ""
+                                    if ((message.senderId == userDeviceId)) {
+                                        if (userProfile != null) {
+                                            profileImage = userProfile!!.profileImage
+                                        }
+                                        name = "You"
+                                    } else if ((message.senderId == recipientDeviceId) && (recipientProfile != null)) {
+                                        profileImage = recipientProfile!!.profileImage
+                                        name = recipientProfile!!.name
+                                    }
+                                    if (name == "") {
+                                        name = "User"
+                                    }
+
+                                    DisplayMessage(
+                                        profileImage,
+                                        message.messageText,
+                                        name,
+                                        message.timestamp?.toDate().toString(),
+                                        message.image
+                                    )
+                                }
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .imePadding()
+                                    .padding(10.dp)
+                                    .fillMaxWidth(),
+                                horizontalArrangement = Arrangement.Center,
+                            ) {
+                                OutlinedTextField(
+                                    value = messageText,
+                                    onValueChange = { messageText = it },
+                                    placeholder = { Text("Message $chatTitle") },
+                                    modifier = Modifier
+                                        .padding(10.dp)
+                                        .weight(1f)
+                                        .fillMaxWidth(),
+                                    shape = RoundedCornerShape(16.dp)
+                                )
+
+                                //click to change image/open image picker
+                                FilledIconButton(
+                                    onClick = {
+                                        imagePicker.launch(
+                                            PickVisualMediaRequest(
+                                                ActivityResultContracts.PickVisualMedia.ImageOnly
+                                            )
+                                        )
+                                    },
+                                    modifier = Modifier
+                                        //.weight(1f)
+                                        .size(36.dp)
+                                        .align(Alignment.CenterVertically),
+                                    shape = CircleShape,
+                                    colors = IconButtonDefaults.filledIconButtonColors(
+                                        containerColor = Color.DarkGray,
+                                        contentColor = Color.White,
+                                    ),
+
+                                    ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Add,
+                                        "Add image button",
+                                        modifier = Modifier
+                                            .size(36.dp)
+                                            .padding(6.dp)
+                                    )
+                                }
+                                Spacer(
+                                    modifier = Modifier
+                                        .width(6.dp)
+                                )
+
+                                val context = LocalContext.current
+                                //Click to send the message
+                                FilledIconButton(
+                                    onClick = {
+                                        if ((messageText.isNotBlank()) || (imageUri != null)) {
+                                            val message = Message()
+                                            message.messageText = messageText
+                                            message.senderId = userDeviceId
+                                            message.senderName = userProfile?.name ?: "User"
+                                            val messageUri = imageUri
+
+                                            scope.launch {
+                                                try {
+                                                    //Upload image if one was chosen
+                                                    if (messageUri != null) {
+                                                        message.image =
+                                                            imageUploadService.uploadImage(
+                                                                context,
+                                                                messageUri,
+                                                                userDeviceId
+                                                            )
+                                                    }
+                                                    messagesDatabase.addMessageToChat(chat, message)
+                                                } catch (e: CancellationException) {
+                                                    throw e
+                                                } catch (e: Exception) {
+                                                    Log.e(
+                                                        "ChatScreen",
+                                                        "Could not send message. Error: ${e.localizedMessage}",
+                                                        e
+                                                    )
+                                                }
+                                            }
+                                            messageText = ""
+                                            imageUri = null
+                                        }
+                                    },
+                                    modifier = Modifier
+                                        //.weight(1f)
+                                        .size(36.dp)
+                                        .align(Alignment.CenterVertically),
+                                    shape = CircleShape,
+                                    colors = IconButtonDefaults.filledIconButtonColors(
+                                        containerColor = themeDarkGreen,
+                                        contentColor = Color.White,
+                                    ),
+
+                                    ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.Send,
+                                        "Send button",
+                                        modifier = Modifier
+                                            .size(36.dp)
+                                            .padding(6.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            )
+            //show when an image is selected
+            if (imageUri != null) {
                 Box(
                     Modifier
-                        .align(Alignment.BottomCenter)
-                ){
+                        .fillMaxSize()
+                        .padding(
+                            top = TopAppBarDefaults.TopAppBarExpandedHeight,
+                            start = 15.dp,
+                            end = 15.dp,
+                            bottom = 85.dp
+                        )
+                        .imePadding()
+                ) {
                     Box(
                         Modifier
-                            .fillMaxWidth()
-                            .padding(8.dp),
+                            .align(Alignment.BottomCenter)
                     ) {
-                        val context = LocalContext.current
-                        Image(
-                            painter = rememberAsyncImagePainter(
-                                model = ImageRequest.Builder(context)
-                                    .data(imageUri.toString())
-                                    .build()
-                            ),
-                            contentDescription = "Selected image",
+                        Box(
                             Modifier
-                                .fillMaxWidth(0.9f)
-                                .wrapContentHeight()
-                                .align(Alignment.Center)
-                                .heightIn(max = 400.dp)
-                                .shadow(
-                                    elevation = 6.dp,
-                                    shape = RoundedCornerShape(16)
-                                )
-                                .clip(shape = RoundedCornerShape(16)),
-                            contentScale = ContentScale.FillWidth
-                        )
-
-                        IconButton(
-                            {
-                                onImageRemove()
-                            },
-                            Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(8.dp)
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(Color.LightGray)
-                        ){
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                "Close button",
-                                tint = Color.DarkGray
+                                .fillMaxWidth()
+                                .padding(8.dp),
+                        ) {
+                            val context = LocalContext.current
+                            Image(
+                                painter = rememberAsyncImagePainter(
+                                    model = ImageRequest.Builder(context)
+                                        .data(imageUri.toString())
+                                        .build()
+                                ),
+                                contentDescription = "Selected image",
+                                Modifier
+                                    .fillMaxWidth(0.9f)
+                                    .wrapContentHeight()
+                                    .align(Alignment.Center)
+                                    .heightIn(max = 400.dp)
+                                    .shadow(
+                                        elevation = 6.dp,
+                                        shape = RoundedCornerShape(16)
+                                    )
+                                    .clip(shape = RoundedCornerShape(16)),
+                                contentScale = ContentScale.FillWidth
                             )
+
+                            IconButton(
+                                {
+                                    onImageRemove()
+                                },
+                                Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(8.dp)
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.LightGray)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    "Close button",
+                                    tint = Color.DarkGray
+                                )
+                            }
                         }
                     }
                 }
             }
         }
-    }
-    //appears if option to change profile image is selected
-    if (showImagePicker) {
-        imageUploadService.ImagePicker(
-            imageUri = imageUri,
-            onImageSelected = { uri ->
-                imageUri = uri
-                showImagePicker = false
-            }
-        )
-    }
+        //appears if option to change profile image is selected
+        if (showImagePicker) {
+            imageUploadService.ImagePicker(
+                imageUri = imageUri,
+                onImageSelected = { uri ->
+                    imageUri = uri
+                    showImagePicker = false
+                }
+            )
+        }
+
 }
 
 /**

@@ -38,26 +38,35 @@ class MessagesDatabase{
      * @return a Flow of Chat object list instances
      */
     fun chatsListener(userId: String): Flow<List<Chat>> = callbackFlow {
-        val listener = chatsRef
-            .whereArrayContains("userIds", userId)
-            .orderBy("lastMessageTimestamp", Query.Direction.DESCENDING)
-            .addSnapshotListener { snapshot, exception ->
-                if (exception != null) {
-                    close(exception)
-                    return@addSnapshotListener
-                }
-                if (snapshot != null) {
-                    val chats = snapshot.documents.mapNotNull { doc ->
-                        doc.toObject(
-                            Chat::class.java,
-                            DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
-                        )
+        try {
+            val listener = chatsRef
+                .whereArrayContains("userIds", userId)
+                .orderBy("lastMessageTimestamp", Query.Direction.DESCENDING)
+                .addSnapshotListener { snapshot, exception ->
+                    if (exception != null) {
+                        close(exception)
+                        return@addSnapshotListener
                     }
-                    trySend(chats)
+                    if (snapshot != null) {
+                        val chats = snapshot.documents.mapNotNull { doc ->
+                            doc.toObject(
+                                Chat::class.java,
+                                DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                            )
+                        }
+                        trySend(chats)
+                    }
                 }
+            awaitClose {
+                listener.remove()
             }
-        awaitClose {
-            listener.remove()
+        } catch (e: Exception) {
+            Log.e(
+                "MessagesDatabase",
+                "Could not create chatsListener. Error: ${e.localizedMessage}",
+                e
+            )
+            close(e)
         }
     }
 
@@ -70,27 +79,36 @@ class MessagesDatabase{
      * @return a Flow of Message object list instances
      */
     fun messagesListener(chatId: String): Flow<List<Message>> = callbackFlow {
-        val listener = chatsRef
-            .document(chatId)
-            .collection("messages")
-            .orderBy("timestamp", Query.Direction.ASCENDING)
-            .addSnapshotListener { snapshot, exception ->
-                if (exception != null) {
-                    close(exception)
-                    return@addSnapshotListener
-                }
-                if (snapshot != null) {
-                    val messages = snapshot.documents.mapNotNull { doc ->
-                        doc.toObject(
-                            Message::class.java,
-                            DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
-                        )
+        try {
+            val listener = chatsRef
+                .document(chatId)
+                .collection("messages")
+                .orderBy("timestamp", Query.Direction.ASCENDING)
+                .addSnapshotListener { snapshot, exception ->
+                    if (exception != null) {
+                        close(exception)
+                        return@addSnapshotListener
                     }
-                    trySend(messages)
+                    if (snapshot != null) {
+                        val messages = snapshot.documents.mapNotNull { doc ->
+                            doc.toObject(
+                                Message::class.java,
+                                DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                            )
+                        }
+                        trySend(messages)
+                    }
                 }
+            awaitClose {
+                listener.remove()
             }
-        awaitClose {
-            listener.remove()
+        } catch (e: Exception) {
+            Log.e(
+                "MessagesDatabase",
+                "Could not create messagesListener. Error: ${e.localizedMessage}",
+                e
+            )
+            close(e)
         }
     }
 
@@ -103,23 +121,32 @@ class MessagesDatabase{
      * @return a Flow of Chat object instances
      */
     fun chatUpdateListener(chatId: String): Flow<Chat> = callbackFlow {
-        val listener = chatsRef
-            .document(chatId)
-            .addSnapshotListener { snapshot, exception ->
-                if (exception != null) {
-                    close(exception)
-                    return@addSnapshotListener
-                }
-                if (snapshot != null) {
-                    var updatedChat = snapshot.toObject(Chat::class.java)
-                    if (updatedChat == null) {
-                        updatedChat = Chat()
+        try {
+            val listener = chatsRef
+                .document(chatId)
+                .addSnapshotListener { snapshot, exception ->
+                    if (exception != null) {
+                        close(exception)
+                        return@addSnapshotListener
                     }
-                    trySend(updatedChat)
+                    if (snapshot != null) {
+                        var updatedChat = snapshot.toObject(Chat::class.java)
+                        if (updatedChat == null) {
+                            updatedChat = Chat()
+                        }
+                        trySend(updatedChat)
+                    }
                 }
+            awaitClose {
+                listener.remove()
             }
-        awaitClose {
-            listener.remove()
+        } catch (e: Exception) {
+            Log.e(
+                "MessagesDatabase",
+                "Could not create chatUpdateListener. Error: ${e.localizedMessage}",
+                e
+            )
+            close(e)
         }
     }
 
