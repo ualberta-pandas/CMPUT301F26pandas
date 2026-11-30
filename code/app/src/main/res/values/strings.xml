@@ -55,6 +55,12 @@
     <string name="remove_image_title">Remove Image</string>
     <string name="remove_image_message">Are you sure you want to remove this image?</string>
 
+    <!-- Notification log -->
+    <string name="notification_log_title">Notification Log</string>
+    <string name="quoted">\"%1$s\"</string>
+    <string name="sent_to">"Sent to "</string>
+    <string name="sent_by">"Sent by "</string>
+
     <!-- Message logs -->
     <string name="message_logs_title">Message Logs</string>
     <string name="message_log_title">Message Log</string>

@@ -154,7 +154,7 @@ private fun nameOf(userId: String, savedName: String, profiles: List<User>): Str
         ?: savedName.ifBlank { userId }
 
 /**
- * Formats when a message was sent as its local time and date, example: 14:03 2026-11-30.
+ * Formats when a message or notification was sent as its local time and date, example: 14:03 2026-11-30.
  */
-private fun formatSentTime(timestamp: Timestamp?): String =
+internal fun formatSentTime(timestamp: Timestamp?): String =
     timestamp?.let { SimpleDateFormat("HH:mm yyyy-MM-dd", Locale.getDefault()).format(it.toDate()) } ?: ""
