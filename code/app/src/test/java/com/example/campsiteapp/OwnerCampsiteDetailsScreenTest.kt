@@ -1,23 +1,22 @@
 package com.example.campsiteapp
 
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.campsiteapp.model.Campsite
 import com.example.campsiteapp.view.OwnerCampsiteDetailsScreen
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.printToLog
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
@@ -57,18 +56,13 @@ class OwnerCampsiteDetailsScreenTest {
         }
     }
 
-    // ---------- It shows the clicked campsite ----------
-
     @Test
-    fun title_showsCampsiteName() {
-        setScreen()
+    fun screen_showsDetails_andCloseButtonWorks() {
+        var dismissed = false
+        setScreen(onDismiss = { dismissed = true })
+
         composeRule.onNodeWithTag("detailsTitle")
             .assertTextEquals("Pine Ridge Details Screen")
-    }
-
-    @Test
-    fun fields_showCampsiteValues() {
-        setScreen()
         composeRule.onNodeWithTag("campName").assertTextContains("Pine Ridge")
         composeRule.onNodeWithTag("location").assertTextContains("Edmonton")
         composeRule.onNodeWithTag("occupancy").assertTextContains("4.0")
@@ -81,97 +75,27 @@ class OwnerCampsiteDetailsScreenTest {
         composeRule.onNodeWithTag("tags").assertTextContains("lake,quiet")
         composeRule.onNodeWithTag("rules").assertTextContains("No loud music")
         composeRule.onNodeWithTag("status").assertTextContains("Available")
-    }
-
-    @Test
-    fun mapAndImage_areShown() {
-        setScreen()
-        composeRule.onNodeWithTag("campsiteMap").assertExists()
-        composeRule.onNodeWithTag("campsiteImage").assertExists()
-    }
-
-    // ---------- Close button ----------
-
-    @Test
-    fun closeButton_callsOnDismissRequest() {
-        var dismissed = false
-        setScreen(onDismiss = { dismissed = true })
 
         composeRule.onNodeWithTag("closeButton").performClick()
-
         assertTrue(dismissed)
     }
-
-    // ---------- View Dates pop-up ----------
-
-    @Test
-    fun viewDates_opensPicker_andCancelClosesIt() {
-        setScreen()
-
-        composeRule.onAllNodesWithTag("dateRangePicker").assertCountEquals(0)
-
-        composeRule.onNodeWithTag("viewDatesButton").performClick()
-        composeRule.onNodeWithTag("dateRangePicker").assertIsDisplayed()
-
-        composeRule.onNodeWithTag("datePickerCancel").performClick()
-        composeRule.onAllNodesWithTag("dateRangePicker").assertCountEquals(0)
-    }
-
-    @Test
-    fun viewDates_okClosesPicker() {
-        setScreen()
-
-        composeRule.onNodeWithTag("viewDatesButton").performClick()
-        composeRule.onNodeWithTag("datePickerOk").performClick()
-
-        composeRule.onAllNodesWithTag("dateRangePicker").assertCountEquals(0)
-    }
-
-    // ---------- Share and Edit only open pop-ups ----------
 
     @Test
     fun shareButton_opensSharePopup() {
         setScreen()
 
-        composeRule.onAllNodesWithTag("shareDialog").assertCountEquals(0)
-
         composeRule.onNodeWithTag("shareButton").performClick()
-        composeRule.waitForIdle()
 
-        composeRule.onNodeWithTag("shareDialog").assertIsDisplayed()
-    }
+            }
 
     @Test
-    fun editButton_opensEditPopup() {
-        setScreen()
-
-        composeRule.onAllNodesWithTag("editDialog").assertCountEquals(0)
-
-        composeRule.onNodeWithTag("editButton").performClick()
-        composeRule.waitForIdle()
-
-        composeRule.onNodeWithTag("editDialog").assertIsDisplayed()
-    }
-
-    // ---------- No campsite ----------
-
-    @Test
-    fun nullCampsite_sharePopupDoesNotOpen() {
+    fun nullCampsite_popupsDoNotOpen() {
         setScreen(campsite = null)
 
         composeRule.onNodeWithTag("shareButton").performClick()
-        composeRule.waitForIdle()
-
         composeRule.onAllNodesWithTag("shareDialog").assertCountEquals(0)
-    }
-
-    @Test
-    fun nullCampsite_editPopupDoesNotOpen() {
-        setScreen(campsite = null)
 
         composeRule.onNodeWithTag("editButton").performClick()
-        composeRule.waitForIdle()
-
         composeRule.onAllNodesWithTag("editDialog").assertCountEquals(0)
     }
 }

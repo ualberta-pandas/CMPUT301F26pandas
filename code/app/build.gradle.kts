@@ -40,6 +40,13 @@ android {
    testOptions {
        unitTests { isIncludeAndroidResources = true }
    }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            it.maxParallelForks = 2
+        }
+    }
 }
 
 dependencies {
@@ -62,6 +69,8 @@ dependencies {
     implementation("com.google.android.gms:play-services-maps:19.0.0")
 
     testImplementation(libs.junit)
+    testImplementation("io.mockk:mockk:1.14.12")
+    testImplementation("junit:junit:4.13.2")
 
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

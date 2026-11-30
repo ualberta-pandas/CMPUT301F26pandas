@@ -14,11 +14,9 @@ import android.util.Log
 import androidx.compose.runtime.mutableStateListOf
 import com.example.campsiteapp.model.Reservation
 import com.example.campsiteapp.model.ReservationStatus
-import com.example.campsiteapp.view.AdminActivity
 import com.example.campsiteapp.view.PastReservationsScreen
-import com.example.campsiteapp.view.PastReservationsView
 import com.google.firebase.Firebase
-import com.google.firebase.Timestamp
+import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.firestore
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -31,14 +29,6 @@ import java.time.format.DateTimeParseException
  */
 class ReservationController(entrantId: String) {
 
-    fun preload(){
-        pastReservations
-
-    }
-
-    init {
-        completeFinishedReservations(entrantId)
-    }
     private val _pastReservations = mutableStateListOf<Reservation>()
 
     /** The entrant's completed, cancelled, rejected and expired reservations. */
@@ -52,24 +42,46 @@ class ReservationController(entrantId: String) {
         ReservationStatus.EXPIRED
     ).map { it.name }
 
-    init {
-        Firebase.firestore.collection("reservations")
-            .whereEqualTo("entrantId", entrantId)
-            .whereIn("status", pastStatuses)
-            .addSnapshotListener { snapshots, error ->
-                if (error != null) return@addSnapshotListener
-                _pastReservations.clear()
-                snapshots?.documents?.forEach { document ->
-                    document.toObject(Reservation::class.java)?.let {
-                        _pastReservations.add(it.copy(id = document.id))
-                    }
-                }
-            }
-    }
-
     private val openStatuses = listOf(
         ReservationStatus.ACCEPTED
     ).map { it.name }
+
+    private var listener: ListenerRegistration? = null
+
+    init {
+        completeFinishedReservations(entrantId)
+        startListening(entrantId)
+    }
+
+    /** Kept so existing callers still compile. The listener already starts in init. */
+    fun preload() {
+        // Nothing to do.
+    }
+
+    /** Stops listening for changes. Call this when the screen or owner is destroyed. */
+    fun stop() {
+        listener?.remove()
+        listener = null
+    }
+
+    private fun startListening(entrantId: String) {
+        listener = Firebase.firestore.collection("reservations")
+            .whereEqualTo("entrantId", entrantId)
+            .whereIn("status", pastStatuses)
+            .addSnapshotListener { snapshots, error ->
+                if (error != null) {
+                    Log.e("ReservationController", "Could not load past reservations", error)
+                    return@addSnapshotListener
+                }
+
+                val loaded = snapshots?.documents?.mapNotNull { document ->
+                    document.toObject(Reservation::class.java)?.copy(id = document.id)
+                } ?: emptyList()
+
+                _pastReservations.clear()
+                _pastReservations.addAll(loaded)
+            }
+    }
 
     private fun completeFinishedReservations(entrantId: String) {
         val db = Firebase.firestore
@@ -112,7 +124,4 @@ class ReservationController(entrantId: String) {
             }
     }
 
-    fun togglePastReservationsScreen(context: Context) {
-        context.startActivity(Intent(context, PastReservationsScreen::class.java))
-    }
 }
