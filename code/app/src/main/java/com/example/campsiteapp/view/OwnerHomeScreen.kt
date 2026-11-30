@@ -65,24 +65,6 @@ fun OwnerHomeScreen(
     }
     val ownerId = deviceId ?: lookedUpId
 
-    val myCampsites = if(ownerId.isNullOrEmpty()) {
-        emptyList()
-    } else {
-        campsitesDatabase.campsites.filter { it.ownerId == ownerId }
-    }
-
-    val myLotteries = if(ownerId.isNullOrEmpty()) {
-        emptyList()
-    } else {
-        lotteryDatabase.lotteries.filter { it.ownerId == ownerId }
-    }
-
-    val myReservations = if(ownerId.isNullOrEmpty()) {
-//        emptyList()
-    } else {
-//        reservationDatabase.reservations.filter { it.ownerId == ownerId }
-    }
-
 
 
     Column(modifier = Modifier.fillMaxSize().systemBarsPadding()) {
@@ -129,21 +111,17 @@ fun OwnerHomeScreen(
 //        val ownerReservationsController = remember { OwnerReservationsController() }
 
         when (selectedIndex) {
-            0 -> OwnerCampsiteListScreen().CampsitesList(
-                campsites = myCampsites,
-                onAddCampsite = {
-                    campsitesDatabase.addCampsite(it)
-                    lookupCount++
-                },
+            0 -> if (deviceId != null) OwnerCampsiteListScreen().CampsitesList(
+                campsites = campsitesDatabase.campsites.filter { it.ownerId == deviceId },
+                onAddCampsite = { campsitesDatabase.addCampsite(it) },
                 onEditCampsite = { old, new ->
                     campsitesDatabase.updateCampsite(old, new)
-
                 })
             // Owners only see and run lotteries for their own campsites.
-            1 -> LotteryOwnerScreen().LotteryList(
-                lotteries = myLotteries,
-                campsites = myCampsites,
-                onCreateLottery = { lotteryController.createLottery(it.copy(ownerId = ownerId ?: "")) },
+            1 -> if (deviceId != null) LotteryOwnerScreen().LotteryList(
+                lotteries = lotteryDatabase.lotteries.filter { it.campsite.ownerId == deviceId },
+                campsites = campsitesDatabase.campsites.filter { it.ownerId == deviceId },
+                onCreateLottery = { lotteryController.createLottery(it) },
                 onUpdateLottery = { lotteryController.updateLottery(it) }
             )
 
