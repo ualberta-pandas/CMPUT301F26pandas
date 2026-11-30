@@ -2,6 +2,7 @@ package com.example.campsiteapp.view
 
 import android.app.Activity
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -20,11 +21,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.core.content.IntentCompat
+import com.example.campsiteapp.controller.BookingAvailability
 import com.example.campsiteapp.controller.EntrantOfferController
 import com.example.campsiteapp.data.DeviceIDs
 import com.example.campsiteapp.model.Lottery
@@ -61,6 +64,12 @@ class EntrantOfferScreen : ComponentActivity() {
             val deviceId by produceState(initialValue = "") {
                 value = DeviceIDs(context).fetchDeviceId() ?: ""
             }
+            var bookedDays by remember { mutableStateOf(emptySet<String>()) }
+            LaunchedEffect(deviceId) {
+                if (deviceId.isNotEmpty() && hasOffer) {
+                    EntrantOfferController.loadBookedDays(lottery, campsite, deviceId) { bookedDays = it }
+                }
+            }
 
             CampsiteAppTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
@@ -70,8 +79,10 @@ class EntrantOfferScreen : ComponentActivity() {
                         hasOffer = hasOffer,
                         deviceId = deviceId,
 
-                        acceptUserOffer = { deviceId, lottery, campsite, startDate, endDate ->
-                            EntrantOfferController.entrantAcceptOfferHandler(deviceId, lottery, campsite, startDate, endDate) },
+                        bookedDays = bookedDays,
+                        acceptUserOffer = { deviceId, lottery, campsite, startDate, endDate, guestCount ->
+                            EntrantOfferController.entrantAcceptOfferHandler(deviceId, lottery, campsite, startDate, endDate, guestCount)
+                        },
 
 
                         rejectUserOffer = {deviceId, lottery ->
@@ -80,7 +91,12 @@ class EntrantOfferScreen : ComponentActivity() {
                         },
 
                         downloadUserOffer = { deviceId, reservation ->
-                            EntrantOfferController.downloadUserOffer(this@EntrantOfferScreen, deviceId, reservation)
+                            val saved = EntrantOfferController.downloadUserOffer(this@EntrantOfferScreen, deviceId, reservation)
+                            Toast.makeText(
+                                this@EntrantOfferScreen,
+                                if (saved != null) "Confirmation saved to Downloads" else "Couldn't save the CSV",
+                                Toast.LENGTH_SHORT
+                            ).show()
                         },
 
                         modifier = Modifier.padding(innerPadding),
@@ -100,11 +116,12 @@ fun EntrantOfferView(
     hasOffer: Boolean,
     deviceId: String,
 
-    acceptUserOffer: (deviceId: String, lottery: Lottery, campsite: Campsite, startDate: String, endDate: String) -> Reservation,
+    acceptUserOffer: (deviceId: String, lottery: Lottery, campsite: Campsite, startDate: String, endDate: String, guestCount: Int) -> Reservation,
     rejectUserOffer: (deviceId: String, lottery: Lottery) -> Unit,
     downloadUserOffer: (deviceId: String, reservation: Reservation) -> Unit,
 
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    bookedDays: Set<String> = emptySet(),
 ) {
 
     val offerAccepted = remember { mutableStateOf(false) }
@@ -112,6 +129,7 @@ fun EntrantOfferView(
 
     var startDate by remember { mutableStateOf("") }
     var endDate by remember { mutableStateOf("") }
+    var selectedCount by remember { mutableIntStateOf(0) }
 
     var showReviewRulesPopup by remember { mutableStateOf(false) }
     var rulesReviewed by remember { mutableStateOf(false) }
@@ -151,9 +169,9 @@ fun EntrantOfferView(
                 var showGuestCount by remember { mutableStateOf(false)}
 
                 var selectedDates by remember { mutableStateOf("Select Dates") }
-                var selectedCount by remember { mutableIntStateOf(0)}
 
-                val maxCount: Int = campsite.occupancy.toInt()
+                // A campsite without an occupancy set shouldn't cap guests at 0.
+                val maxCount: Int = campsite.occupancy.toInt().takeIf { it > 0 } ?: Int.MAX_VALUE
 
                 Text(
                     text = selectedDates,
@@ -167,9 +185,11 @@ fun EntrantOfferView(
                 )
 
                 if (showPicker) {
+                    val (startLimit, endLimit) = BookingAvailability.bookableRange(lottery, campsite)
                     DateRangeDialog(
-                        startLimit = campsite.startDate,
-                        endLimit = campsite.endDate,
+                        startLimit = startLimit,
+                        endLimit = endLimit,
+                        bookedDays = bookedDays,
                         onDismiss = { showPicker = false },
                         onConfirm = { start, end ->
                             startDate = start
@@ -194,15 +214,23 @@ fun EntrantOfferView(
                 if (showGuestCount){
                     GuestCountDialog(
                         onDismiss = { showGuestCount = false},
-                        onCountChange = {
-                            selectedCount = it
-                            if (it > maxCount){
-                                selectedCount = maxCount
-                            }
-                        },
+                        onCountChange = { selectedCount = it.coerceAtMost(maxCount) },
                         count = selectedCount
                     )
                 }
+            }
+
+            val selectionError = BookingAvailability.offerSelectionError(
+                startDate, endDate, selectedCount, lottery, campsite, bookedDays
+            )
+            if (selectionError != null) {
+                Text(
+                    text = selectionError,
+                    color = Color.Gray,
+                    fontSize = 12.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().testTag("offerSelectionHint")
+                )
             }
 
             AcceptRejectOffer(lottery, campsite, acceptUserOffer, rejectUserOffer,
@@ -212,6 +240,8 @@ fun EntrantOfferView(
                 reservation = reservation,
                 startDate = startDate,
                 endDate = endDate,
+                guestCount = selectedCount,
+                canAccept = selectionError == null,
                 reviewRulesPopup = {
                     showReviewRulesPopup = true
                 },
@@ -233,6 +263,30 @@ fun EntrantOfferView(
             )
         }
 
+        // After accepting, show what was booked (mockup: "Offer Accepted").
+        val booked = reservation.value
+        if (offerAccepted.value && booked != null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally)
+            ) {
+                listOf(
+                    "${booked.startDate} - ${booked.endDate}",
+                    if (booked.guestCount == 1) "1 Guest" else "${booked.guestCount} Guests"
+                ).forEach {
+                    Text(
+                        text = it,
+                        fontSize = 13.sp,
+                        modifier = Modifier
+                            .border(1.dp, Color.Black, pill)
+                            .padding(horizontal = 12.dp, vertical = 4.dp)
+                    )
+                }
+            }
+        }
+
         if (offerAccepted.value || offerRejected.value){
             DownloadOffer(
                 downloadUserOffer,
@@ -248,7 +302,7 @@ fun EntrantOfferView(
 fun AcceptRejectOffer(
     lottery: Lottery,
     campsite: Campsite,
-    acceptUserOffer: (deviceId: String, lottery: Lottery, campsite: Campsite, startDate: String, endDate: String) -> Reservation,
+    acceptUserOffer: (deviceId: String, lottery: Lottery, campsite: Campsite, startDate: String, endDate: String, guestCount: Int) -> Reservation,
     rejectUserOffer: (String, Lottery) -> Unit,
 
     offerAccepted: MutableState<Boolean>,
@@ -257,6 +311,8 @@ fun AcceptRejectOffer(
     startDate: String,
     endDate: String,
     deviceId: String,
+    guestCount: Int = 0,
+    canAccept: Boolean = true,
     reviewRulesPopup: () -> Unit,
     rulesReviewed: Boolean
 ){
@@ -286,9 +342,11 @@ fun AcceptRejectOffer(
                 reviewRulesPopup()
                 acceptClicked = true
             },
+            enabled = canAccept,
             shape = pill,
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB5C7BE)),
             modifier = Modifier
+                .testTag("acceptOfferButton")
                 .weight(1f)
                 .padding(8.dp)
                 .height(40.dp)
@@ -301,7 +359,7 @@ fun AcceptRejectOffer(
         if ( rulesReviewed && acceptClicked ){
             offerAccepted.value = true
             offerRejected.value = false
-            reservation.value = acceptUserOffer(deviceId, lottery, campsite, startDate, endDate)
+            reservation.value = acceptUserOffer(deviceId, lottery, campsite, startDate, endDate, guestCount)
         }
 
         Button(
@@ -368,11 +426,11 @@ fun DownloadOffer(
                 },
                 shape = pill,
                 modifier = Modifier
-                    .width(128.dp)
+                    .testTag("downloadConfirmationCsv")
                     .padding(8.dp)
-                    .height(40.dp)
             ) {
-                Icon(Icons.Outlined.Download, contentDescription = "download confirmation CSV")
+                Icon(Icons.Outlined.Download, contentDescription = null)
+                Text("  download confirmation CSV", fontSize = 14.sp)
             }
         }
     }
