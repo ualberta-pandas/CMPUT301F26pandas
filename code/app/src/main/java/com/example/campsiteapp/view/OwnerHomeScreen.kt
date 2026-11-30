@@ -66,7 +66,7 @@ fun OwnerHomeScreen(
     val tabs = listOf("Manage", "Lottery", "Reservations")
     var selectedIndex by remember { mutableIntStateOf(0) }
     val lotteryController = remember(lotteryDatabase) { LotteryController(lotteryDatabase) }
-
+    val reservationDatabase = remember { ReservationDatabase() }
     val context = LocalContext.current
 
     Log.d("DEVICE", "deviceId=$deviceId")
@@ -128,7 +128,9 @@ fun OwnerHomeScreen(
 
                     campsitesDatabase.updateCampsite(old, new)
 
-                })
+                },
+                reservations = reservationDatabase.reservations
+            )
 
             // Owners see lotteries they created or that include any of their campsites.
             1 -> if (deviceId.isNotEmpty()) LotteryOwnerScreen().LotteryList(

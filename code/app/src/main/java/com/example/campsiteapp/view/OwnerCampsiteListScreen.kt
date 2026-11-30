@@ -43,6 +43,8 @@ import coil.compose.AsyncImage
 import com.example.campsiteapp.controller.OwnerCampsiteController
 import com.example.campsiteapp.data.DeviceIDs
 import com.example.campsiteapp.model.Campsite
+import com.example.campsiteapp.model.Reservation
+import com.example.campsiteapp.model.ReservationStatus
 
 @RequiresApi(Build.VERSION_CODES.O)
 class OwnerCampsiteListScreen {
@@ -53,8 +55,8 @@ class OwnerCampsiteListScreen {
     fun CampsitesList(
         campsites: List<Campsite>,
         onAddCampsite: (Campsite) -> Unit,
-        onEditCampsite: (Campsite, Campsite) -> Unit
-
+        onEditCampsite: (Campsite, Campsite) -> Unit,
+        reservations: List<Reservation> = emptyList()
     ) {
 
 
@@ -200,9 +202,18 @@ class OwnerCampsiteListScreen {
                         usePlatformDefaultWidth = false
                     )
                 ) {
+                    val bookedForSite = remember(selectedCampsite, reservations) {
+                        val siteId = selectedCampsite?.id.orEmpty()
+                        reservations.filter {
+                            (it.campsiteId == siteId || it.campsite.id == siteId) &&
+                                    it.status == ReservationStatus.ACCEPTED
+                        }
+                    }
+
                     OwnerCampsiteDetailsScreen().CampsiteDetailsScreen(
                         selectedCampsiteDetails = selectedCampsite,
                         onEditCampsite = onEditCampsite,
+                        bookedReservations = bookedForSite,
                         onDismissRequest = {
                             showDetails = false
                             selectedCampsite = null
