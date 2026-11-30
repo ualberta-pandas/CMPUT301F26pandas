@@ -16,7 +16,10 @@ import com.example.campsiteapp.controller.EntrantCampsiteController
 import com.example.campsiteapp.controller.QrCodeService
 
 /**
+ * An icon button that launches Google's QR code scanner and opens the
+ * scanned campsite's details screen.
  *
+ * @param modifier layout modifier for the button
  */
 @Composable
 fun QrScannerIconButton(modifier: Modifier = Modifier) {

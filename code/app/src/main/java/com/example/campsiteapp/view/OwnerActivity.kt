@@ -14,7 +14,7 @@ import com.example.campsiteapp.controller.OwnerReservationsController
 import com.example.campsiteapp.data.CampsitesDatabase
 import com.example.campsiteapp.data.DeviceIDs
 import com.example.campsiteapp.data.LotteryDatabase
-import com.example.campsiteapp.model.ReservationDatabase
+import com.example.campsiteapp.data.ReservationDatabase
 import com.example.campsiteapp.ui.theme.CampsiteAppTheme
 
 class OwnerActivity: ComponentActivity() {

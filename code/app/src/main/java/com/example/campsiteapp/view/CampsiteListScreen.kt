@@ -160,30 +160,30 @@ fun CampsiteListView(
 
         Spacer(modifier = Modifier.height(15.dp))
 
-        val openIfOpen: (Lottery) -> Unit = { lottery ->
-            if (lottery.lotteryEndDate >= LocalDate.now().toString()) {
-                onLotteryClick(lottery.id)
-            }
-        }
+        val cardLotteries = listings.map { (it.lottery ?: Lottery()).copy(campsite = it.campsite) }
+        val today = LocalDate.now().toString()
 
         DisplayCampsitesAsCards(
-            Modifier, lotteries = lotteries,
-            openIfOpen,
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
+            lotteries = cardLotteries,
+            onClickEvent = { lottery -> onCampsiteClick(lottery.campsite.id) },
             getTextAttributes = { lottery ->
-                val currSize = lottery.waitlistMax - lottery.waitlist.size
-
-                var localDate: String = LocalDate.now().toString()
-                if (lottery.lotteryEndDate < LocalDate.now().toString()) {
-                    Pair("Lottery is closed", Color(0xFFD9B8B8))
-                } else if (currSize == 0) {
-                    Pair("Closed - No Space Left", Color(0xFFD9B8B8))
-                } else if (currSize < 2) {
-                    Pair("Open - 2 Spaces remaining", Color(0xFFE6DDB0))
-                } else {
-                    Pair("Open - Many Spots", Color(0xFFB5C7BE))
+                when {
+                    lottery.id.isEmpty() ->
+                        Pair("No lottery", Color(0xFFE0E0E0))
+                    lottery.lotteryStartDate > today ->
+                        Pair("Opens ${lottery.lotteryStartDate}", Color(0xFFE6DDB0))
+                    lottery.isFull() ->
+                        Pair("Closed - No Space Left", Color(0xFFD9B8B8))
+                    lottery.waitlistMax > 0 && lottery.getCapacityLeft() < 2 ->
+                        Pair("Open - 2 Spaces remaining", Color(0xFFE6DDB0))
+                    else ->
+                        Pair("Open - Many Spots", Color(0xFFB5C7BE))
                 }
-
-            })
+            }
+        )
 
         Spacer(modifier = Modifier.height(12.dp))
     }
