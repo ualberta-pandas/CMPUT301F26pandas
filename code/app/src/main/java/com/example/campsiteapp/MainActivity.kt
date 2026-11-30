@@ -19,6 +19,7 @@ class MainActivity : ComponentActivity() {
      **/
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        //seedTestData("")
         super.onCreate(savedInstanceState)
 
         //check deviceIDs class for usage documentation
