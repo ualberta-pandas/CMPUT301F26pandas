@@ -5,18 +5,24 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +41,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.campsiteapp.controller.NotificationRepository
 import com.example.campsiteapp.model.Campsite
 import com.example.campsiteapp.model.Lottery
+import com.example.campsiteapp.model.User
 import kotlinx.coroutines.launch
 
 /**
@@ -52,7 +59,8 @@ class LotteryOwnerScreen {
         onCreateLottery: (Lottery) -> String?,
         onUpdateLottery: (Lottery) -> String?,
         deviceId: String? = null,
-        currentOwnerId: String = ""
+        currentOwnerId: String = "",
+        profiles: List<User> = emptyList()
     ) {
         val context = LocalContext.current
         val resolvedDeviceId = remember(deviceId, context) {
@@ -63,8 +71,11 @@ class LotteryOwnerScreen {
         }
         val notificationRepo = remember { NotificationRepository() }
         val campsiteNames = campsites.associate { it.id to it.name }
+        val profilesById = profiles.associateBy { it.deviceId }
+
         var creating by remember { mutableStateOf(false) }
         var editing by remember { mutableStateOf<Lottery?>(null) }
+        var viewingWaitlistFor by remember { mutableStateOf<Lottery?>(null) }
 
         Box(modifier = Modifier.fillMaxSize()) {
             if (lotteries.isEmpty()) {
@@ -87,7 +98,8 @@ class LotteryOwnerScreen {
                             campsiteNames = campsiteNames,
                             deviceId = resolvedDeviceId,
                             notificationRepo = notificationRepo,
-                            onClick = { editing = lottery }
+                            onClick = { editing = lottery },
+                            onViewWaitlist = { viewingWaitlistFor = lottery }
                         )
                     }
                 }
@@ -127,6 +139,82 @@ class LotteryOwnerScreen {
                 )
             }
         }
+
+        viewingWaitlistFor?.let { selectedLottery ->
+            val siteLabels = selectedLottery.campsiteIds.joinToString {
+                campsiteNames[it] ?: "Unknown campsite"
+            }
+
+            AlertDialog(
+                onDismissRequest = { viewingWaitlistFor = null },
+                title = {
+                    Column {
+                        Text("Waitlist Entrants (${selectedLottery.waitlist.size})")
+                        if (siteLabels.isNotBlank()) {
+                            Text(
+                                text = siteLabels,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+                },
+                text = {
+                    if (selectedLottery.waitlist.isEmpty()) {
+                        Text(
+                            text = "No entrants on the waitlist yet.",
+                            modifier = Modifier.testTag("emptyWaitlistText")
+                        )
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier
+                                .heightIn(max = 360.dp)
+                                .testTag("waitlistEntrantsList"),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            itemsIndexed(selectedLottery.waitlist) { index, entrantId ->
+                                val profile = profilesById[entrantId]
+                                val displayName = profile?.name?.takeIf { it.isNotBlank() }
+                                    ?: "Unnamed Entrant"
+
+                                Card(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("waitlistEntrantRow_$index")
+                                ) {
+                                    Column(modifier = Modifier.padding(12.dp)) {
+                                        Text(displayName, fontWeight = FontWeight.Bold)
+                                        if (!profile?.email.isNullOrBlank()) {
+                                            Text(
+                                                text = profile!!.email,
+                                                style = MaterialTheme.typography.bodySmall
+                                            )
+                                        }
+                                        if (!profile?.phone.isNullOrBlank()) {
+                                            Text(
+                                                text = profile!!.phone,
+                                                style = MaterialTheme.typography.bodySmall
+                                            )
+                                        }
+                                        Text(
+                                            text = "ID: $entrantId",
+                                            style = MaterialTheme.typography.labelSmall
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = { viewingWaitlistFor = null },
+                        modifier = Modifier.testTag("closeWaitlistButton")
+                    ) {
+                        Text("Close")
+                    }
+                }
+            )
+        }
     }
 }
 
@@ -136,7 +224,8 @@ private fun LotteryCard(
     campsiteNames: Map<String, String>,
     deviceId: String,
     notificationRepo: NotificationRepository,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onViewWaitlist: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
     var isSending by remember { mutableStateOf(false) }
@@ -168,28 +257,40 @@ private fun LotteryCard(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            Button(
-                onClick = {
-                    scope.launch {
-                        isSending = true
-                        notificationRepo.notifyLotteryWaitlisters(
-                            lotteryId = lottery.id,
-                            ownerDeviceId = deviceId
-                        ).onSuccess { count ->
-                            feedbackMessage = if (count > 0) {
-                                "Notified $count waitlister(s)."
-                            } else {
-                                "No matching campsites or waitlisters found."
-                            }
-                        }.onFailure { e ->
-                            feedbackMessage = "Failed: ${e.localizedMessage}"
-                        }
-                        isSending = false
-                    }
-                },
-                enabled = !isSending && deviceId.isNotBlank()
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(if (isSending) "Sending..." else "Notify Waitlisters")
+                OutlinedButton(
+                    onClick = onViewWaitlist,
+                    modifier = Modifier.testTag("viewWaitlistButton")
+                ) {
+                    Text("View Waitlist (${lottery.waitlist.size})")
+                }
+
+                Button(
+                    onClick = {
+                        scope.launch {
+                            isSending = true
+                            notificationRepo.notifyLotteryWaitlisters(
+                                lotteryId = lottery.id,
+                                ownerDeviceId = deviceId
+                            ).onSuccess { count ->
+                                feedbackMessage = if (count > 0) {
+                                    "Notified $count waitlister(s)."
+                                } else {
+                                    "No matching campsites or waitlisters found."
+                                }
+                            }.onFailure { e ->
+                                feedbackMessage = "Failed: ${e.localizedMessage}"
+                            }
+                            isSending = false
+                        }
+                    },
+                    enabled = !isSending && deviceId.isNotBlank()
+                ) {
+                    Text(if (isSending) "Sending..." else "Notify Waitlisters")
+                }
             }
 
             feedbackMessage?.let { msg ->
