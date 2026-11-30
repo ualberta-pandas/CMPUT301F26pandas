@@ -51,7 +51,8 @@ class LotteryOwnerScreen {
         campsites: List<Campsite>,
         onCreateLottery: (Lottery) -> String?,
         onUpdateLottery: (Lottery) -> String?,
-        deviceId: String? = null
+        deviceId: String? = null,
+        currentOwnerId: String = ""
     ) {
         val context = LocalContext.current
         val resolvedDeviceId = remember(deviceId, context) {
@@ -114,6 +115,7 @@ class LotteryOwnerScreen {
                 LotteryForm(
                     initial = lotteryBeingEdited,
                     campsites = campsites,
+                    currentOwnerId = currentOwnerId,
                     onSave = { lottery ->
                         if (lotteryBeingEdited == null) {
                             onCreateLottery(lottery)
