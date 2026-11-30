@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -65,8 +66,8 @@ class EntrantOfferScreen : ComponentActivity() {
                         deviceId = deviceId,
                         bookedDays = bookedDays,
 
-                        acceptUserOffer = {deviceId, lottery, startDate, endDate ->
-                            EntrantOfferController.entrantAcceptOfferHandler(deviceId, lottery, startDate, endDate)
+                        acceptUserOffer = {deviceId, lottery, startDate, endDate, guestCount ->
+                            EntrantOfferController.entrantAcceptOfferHandler(deviceId, lottery, startDate, endDate, guestCount)
 
                             // TODO: Controller here to accept the user offer
                         },
@@ -96,7 +97,7 @@ fun EntrantOfferView(
     hasOffer: Boolean,
     deviceId: String,
 
-    acceptUserOffer: (deviceId: String, lottery: Lottery, startDate: String, endDate: String) -> Reservation,
+    acceptUserOffer: (deviceId: String, lottery: Lottery, startDate: String, endDate: String, guestCount: Int) -> Reservation,
     rejectUserOffer: (deviceId: String, lottery: Lottery) -> Unit,
     downloadUserOffer: (deviceId: String, reservation: Reservation) -> Unit,
 
@@ -109,6 +110,7 @@ fun EntrantOfferView(
 
     var startDate by remember { mutableStateOf("") }
     var endDate by remember { mutableStateOf("") }
+    var selectedCount by remember { mutableIntStateOf(0) }
 
     Column(
         modifier = modifier.fillMaxSize()
@@ -144,9 +146,9 @@ fun EntrantOfferView(
                 var showGuestCount by remember { mutableStateOf(false)}
 
                 var selectedDates by remember { mutableStateOf("Select Dates") }
-                var selectedCount by remember { mutableIntStateOf(0)}
 
-                val maxCount: Int = lottery.campsite.occupancy.toInt()
+                // A campsite without an occupancy set shouldn't cap guests at 0.
+                val maxCount: Int = lottery.campsite.occupancy.toInt().takeIf { it > 0 } ?: Int.MAX_VALUE
 
                 Text(
                     text = selectedDates,
@@ -189,15 +191,23 @@ fun EntrantOfferView(
                 if (showGuestCount){
                     GuestCountDialog(
                         onDismiss = { showGuestCount = false},
-                        onCountChange = {
-                            selectedCount = it
-                            if (it > maxCount){
-                                selectedCount = maxCount
-                            }
-                        },
+                        onCountChange = { selectedCount = it.coerceAtMost(maxCount) },
                         count = selectedCount
                     )
                 }
+            }
+
+            val selectionError = BookingAvailability.offerSelectionError(
+                startDate, endDate, selectedCount, lottery, bookedDays
+            )
+            if (selectionError != null) {
+                Text(
+                    text = selectionError,
+                    color = Color.Gray,
+                    fontSize = 12.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().testTag("offerSelectionHint")
+                )
             }
 
             AcceptRejectOffer(lottery, acceptUserOffer, rejectUserOffer,
@@ -207,7 +217,33 @@ fun EntrantOfferView(
                 reservation = reservation,
                 startDate = startDate,
                 endDate = endDate,
+                guestCount = selectedCount,
+                canAccept = selectionError == null,
                 )
+        }
+
+        // After accepting, show what was booked (mockup: "Offer Accepted").
+        val booked = reservation.value
+        if (offerAccepted.value && booked != null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally)
+            ) {
+                listOf(
+                    "${booked.startDate} - ${booked.endDate}",
+                    if (booked.guestCount == 1) "1 Guest" else "${booked.guestCount} Guests"
+                ).forEach {
+                    Text(
+                        text = it,
+                        fontSize = 13.sp,
+                        modifier = Modifier
+                            .border(1.dp, Color.Black, pill)
+                            .padding(horizontal = 12.dp, vertical = 4.dp)
+                    )
+                }
+            }
         }
 
         if (offerAccepted.value || offerRejected.value){
@@ -224,7 +260,7 @@ fun EntrantOfferView(
 @Composable
 fun AcceptRejectOffer(
     lottery: Lottery,
-    acceptUserOffer: (deviceId: String, lottery: Lottery, startDate: String, endDate: String) -> Reservation,
+    acceptUserOffer: (deviceId: String, lottery: Lottery, startDate: String, endDate: String, guestCount: Int) -> Reservation,
     rejectUserOffer: (String, Lottery) -> Unit,
 
     offerAccepted: MutableState<Boolean>,
@@ -232,7 +268,9 @@ fun AcceptRejectOffer(
     reservation: MutableState<Reservation?>,
     startDate: String,
     endDate: String,
-    deviceId: String
+    deviceId: String,
+    guestCount: Int = 0,
+    canAccept: Boolean = true,
 ){
     Row(
         modifier = Modifier
@@ -257,11 +295,13 @@ fun AcceptRejectOffer(
             onClick = {
                 offerAccepted.value = true
                 offerRejected.value = false
-                reservation.value = acceptUserOffer(deviceId, lottery, startDate, endDate)
+                reservation.value = acceptUserOffer(deviceId, lottery, startDate, endDate, guestCount)
             },
+            enabled = canAccept,
             shape = pill,
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB5C7BE)),
             modifier = Modifier
+                .testTag("acceptOfferButton")
                 .weight(1f)
                 .padding(8.dp)
                 .height(40.dp)

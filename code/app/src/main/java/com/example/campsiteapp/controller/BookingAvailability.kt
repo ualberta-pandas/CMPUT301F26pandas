@@ -33,10 +33,11 @@ object BookingAvailability {
         return days
     }
 
-    /** True if [day] (yyyy-MM-dd) is in [lottery]'s booking period and not in [booked]. */
+    /** True if [day] (yyyy-MM-dd) is in [lottery]'s [bookableRange] and not in [booked]. */
     fun isDayAvailable(day: String, lottery: Lottery, booked: Set<String>): Boolean {
-        if (lottery.bookingStartDate.isBlank() || lottery.bookingEndDate.isBlank()) return false
-        return day >= lottery.bookingStartDate && day <= lottery.bookingEndDate && day !in booked
+        val (first, last) = bookableRange(lottery)
+        if (first.isBlank() || last.isBlank()) return false
+        return day >= first && day <= last && day !in booked
     }
 
     /** True if every day from [start] to [end] (inclusive) is available. */
@@ -47,17 +48,44 @@ object BookingAvailability {
 
     /**
      * The days a winner may pick from: the lottery's booking period, narrowed to the campsite's
-     * own open dates when it has them. Either end is blank if unknown.
+     * own open dates when it has them. If the two don't overlap, the booking period wins, since
+     * that is what the lottery was for. Either end is blank if unknown.
      */
     fun bookableRange(lottery: Lottery): Pair<String, String> {
         val starts = listOf(lottery.bookingStartDate, lottery.campsite.startDate).filter { it.isNotBlank() }
         val ends = listOf(lottery.bookingEndDate, lottery.campsite.endDate).filter { it.isNotBlank() }
-        return Pair(starts.maxOrNull() ?: "", ends.minOrNull() ?: "")
+        val first = starts.maxOrNull() ?: ""
+        val last = ends.minOrNull() ?: ""
+        val bookingSet = lottery.bookingStartDate.isNotBlank() && lottery.bookingEndDate.isNotBlank()
+        if (bookingSet && first.isNotBlank() && last.isNotBlank() && first > last) {
+            return Pair(lottery.bookingStartDate, lottery.bookingEndDate)
+        }
+        return Pair(first, last)
     }
 
-    /** Every day in the booking period of [lottery] that is not in [booked]. */
-    fun availableDays(lottery: Lottery, booked: Set<String>): List<String> =
-        daysBetween(lottery.bookingStartDate, lottery.bookingEndDate).filter { it !in booked }
+    /** Every day in [lottery]'s [bookableRange] that is not in [booked]. */
+    fun availableDays(lottery: Lottery, booked: Set<String>): List<String> {
+        val (first, last) = bookableRange(lottery)
+        return daysBetween(first, last).filter { it !in booked }
+    }
+
+    /**
+     * Why a winner can't accept their offer with these choices yet (US 01.04.02), or null if
+     * they can: dates must be chosen and still free, and the guest count must be between 1
+     * and the campsite's occupancy (when the campsite has one).
+     */
+    fun offerSelectionError(
+        start: String, end: String, guestCount: Int, lottery: Lottery, booked: Set<String>
+    ): String? {
+        val maxGuests = lottery.campsite.occupancy.toInt()
+        return when {
+            start.isBlank() || end.isBlank() -> "Choose your dates to accept"
+            !isRangeAvailable(start, end, lottery, booked) -> "Those dates are no longer available"
+            guestCount < 1 -> "Choose a guest count to accept"
+            maxGuests > 0 && guestCount > maxGuests -> "This campsite fits at most $maxGuests guests"
+            else -> null
+        }
+    }
 
     /** Days from [start] to [end] inclusive, as yyyy-MM-dd. Empty if either is invalid or end < start. */
     fun daysBetween(start: String, end: String): List<String> {

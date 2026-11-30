@@ -79,8 +79,52 @@ class BookingAvailabilityTest {
     }
 
     @Test
+    fun bookableRange_fallsBackToBookingPeriodWhenCampsiteDatesDontOverlap() {
+        val disjoint = lottery.copy(campsite = Campsite(startDate = "2027-08-01", endDate = "2027-08-31"))
+        assertEquals(Pair("2027-09-08", "2027-09-14"), BookingAvailability.bookableRange(disjoint))
+    }
+
+    @Test
     fun bookableRange_ignoresBlankDates() {
         assertEquals(Pair("2027-09-08", "2027-09-14"), BookingAvailability.bookableRange(lottery))
         assertEquals(Pair("", ""), BookingAvailability.bookableRange(Lottery()))
+    }
+
+    // ---- offerSelectionError (US 01.04.02) ----
+
+    private val withOccupancy = lottery.copy(campsite = Campsite(occupancy = 4.0))
+
+    @Test
+    fun offerSelectionError_needsDates() {
+        assertEquals("Choose your dates to accept",
+            BookingAvailability.offerSelectionError("", "", 2, withOccupancy, emptySet()))
+    }
+
+    @Test
+    fun offerSelectionError_rejectsBookedDates() {
+        assertEquals("Those dates are no longer available",
+            BookingAvailability.offerSelectionError("2027-09-09", "2027-09-11", 2, withOccupancy, setOf("2027-09-10")))
+    }
+
+    @Test
+    fun offerSelectionError_needsGuestCountWithinOccupancy() {
+        assertEquals("Choose a guest count to accept",
+            BookingAvailability.offerSelectionError("2027-09-09", "2027-09-10", 0, withOccupancy, emptySet()))
+        assertEquals("This campsite fits at most 4 guests",
+            BookingAvailability.offerSelectionError("2027-09-09", "2027-09-10", 5, withOccupancy, emptySet()))
+    }
+
+    @Test
+    fun offerSelectionError_nullWhenValid() {
+        assertEquals(null, BookingAvailability.offerSelectionError("2027-09-09", "2027-09-10", 4, withOccupancy, emptySet()))
+        // No occupancy set on the campsite: any positive guest count is fine.
+        assertEquals(null, BookingAvailability.offerSelectionError("2027-09-09", "2027-09-10", 12, lottery, emptySet()))
+    }
+
+    @Test
+    fun isDayAvailable_respectsCampsiteDatesInsideBookingPeriod() {
+        val narrowed = lottery.copy(campsite = Campsite(startDate = "2027-09-10", endDate = "2027-09-30"))
+        assertFalse(BookingAvailability.isDayAvailable("2027-09-09", narrowed, emptySet()))
+        assertTrue(BookingAvailability.isDayAvailable("2027-09-10", narrowed, emptySet()))
     }
 }

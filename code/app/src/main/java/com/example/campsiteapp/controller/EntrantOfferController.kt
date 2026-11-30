@@ -39,17 +39,17 @@ object EntrantOfferController {
 
     /**
         Creates a reservation and updates it to the firebase reservation database. Returns the
-        reservation that it created.
-        Uses lottery.bookingStartDate, and lottery.bookingEndDate as the start and end date
+        reservation that it created, for the dates and guest count the entrant chose.
      **/
-    fun entrantAcceptOfferHandler(deviceId: String, lottery: Lottery, startDate: String, endDate: String): Reservation {
+    fun entrantAcceptOfferHandler(deviceId: String, lottery: Lottery, startDate: String, endDate: String, guestCount: Int = 0): Reservation {
         val reservation = Reservation(
             entrantId = deviceId,
             lotteryId = lottery.id,
             startDate = startDate,
             endDate = endDate,
             status = ReservationStatus.ACCEPTED,
-            campsite = lottery.campsite
+            campsite = lottery.campsite,
+            guestCount = guestCount
         )
 
         reservationDB.addReservation(reservation)

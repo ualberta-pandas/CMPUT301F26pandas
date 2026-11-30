@@ -14,6 +14,7 @@ package com.example.campsiteapp.model
  * @property lotteryId id of the lottery the reservation was won from.
  * @property startDate first booked day, as dd/MM/yyyy.
  * @property endDate last booked day, as dd/MM/yyyy.
+ * @property guestCount number of guests the entrant booked for (0 if not recorded).
  */
 data class Reservation(
     val id: String = "",
@@ -23,6 +24,7 @@ data class Reservation(
     val startDate: String = "",
     val endDate: String = "",
     val status: ReservationStatus = ReservationStatus.COMPLETED,
+    val guestCount: Int = 0,
 ) : java.io.Serializable
 
 /**
