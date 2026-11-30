@@ -65,6 +65,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.campsiteapp.model.Reservation
 import com.example.campsiteapp.view.components.EntrantScreenHeader
+import com.example.campsiteapp.view.components.cards.CampsiteCard
+import com.example.campsiteapp.view.components.cards.MultipleLotteryCard
 
 private val pill = RoundedCornerShape(50)
 
@@ -93,7 +95,7 @@ class EntrantHomeScreen : ComponentActivity() {
                         },
 
                         openReservationDetailsScreen = { reservation ->
-                            EntrantCampsiteController.toggleReservationDetailsScreen(this@EntrantHomeScreen, reservation)
+                            EntrantCampsiteController.toggleReservationDetailsScreen(this@EntrantHomeScreen, reservation, reservation.campsite.id)
                         },
 
                         openPastReservationsScreen = {
@@ -384,7 +386,7 @@ fun DisplayBookingsAsCards(
 
     ){
         reservations.forEach { reservation ->
-            val campsite: Campsite = reservation.campsite // Reservation needs to fetch the campsite, and then I need to call
+            val campsite: Campsite? = reservation.campsite // Reservation needs to fetch the campsite, and then I need to call
 
             Box(
                 modifier = Modifier
@@ -396,16 +398,16 @@ fun DisplayBookingsAsCards(
                     modifier = Modifier
                         .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp)
                 ) {
-                    Text(text = campsite.name, fontSize = 18.sp)
-                    Text(text = campsite.address, fontSize = 12.sp, color = Color.Gray)
+                    Text(text = campsite?.name ?: "", fontSize = 18.sp)
+                    Text(text = campsite?.address ?: "", fontSize = 12.sp, color = Color.Gray)
                     Text(
-                        text = "Maximum ${campsite.occupancy} - ${campsite.rating} stars",
+                        text = "Maximum ${campsite?.occupancy ?: ""} - ${campsite?.rating ?: ""} stars",
                         fontSize = 12.sp
                     )
-                    Text(text = "Available from ${campsite.startDate}", fontSize = 12.sp)
+                    Text(text = "Available from ${campsite?.startDate ?: ""}", fontSize = 12.sp)
 
                     val status: Pair<String, Color> = Pair(
-                        "Booked - Cancel Before ${campsite.startDate}",
+                        "Booked - Cancel Before ${campsite?.startDate ?: ""}",
                         Color(0xFFB5C7BE)
                     )
                     Text(
@@ -438,40 +440,17 @@ fun DisplayCampsitesAsCards(modifier: Modifier = Modifier,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         lotteries.forEach { lottery ->
-            val campsite: Campsite = lottery.campsite
+            val campsiteList: List<Campsite> = lottery.campsiteIds.mapNotNull { EntrantCampsiteController.getCampsiteById(it) }
             val status: Pair<String, Color> = getTextAttributes(lottery)
 
-            Box(modifier = Modifier
-                .size(width = 350.dp, height = 170.dp)
-                .border(1.dp, Color.LightGray, RoundedCornerShape(14.dp))
-                .clickable {
-                    onClickEvent(lottery)
-                }
-            ){
-                Column(
-                    modifier = Modifier
-                        .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp)
-                ){
-                    Text(text = campsite.name, fontSize = 18.sp)
-                    Text(text = campsite.address, fontSize = 12.sp, color = Color.Gray)
-                    Text(text = "Maximum ${campsite.occupancy} - ${campsite.rating} stars",
-                        fontSize = 12.sp)
-                    Text(text = "Available from ${campsite.startDate}", fontSize = 12.sp)
-
-                    Text(
-                        text = status.first,
-                        color = Color.Black,
-                        modifier = Modifier
-                            .width(300.dp)
-                            .height(32.dp)
-                            .background(status.second, RoundedCornerShape(50))
-                            .padding(horizontal = 12.dp, vertical = 4.dp),
-                        fontSize = 12.sp
-                    )
-                }
+            if (campsiteList.size > 1){
+                CampsiteCard(lottery, onClickEvent, getTextAttributes, campsiteList[0])
+            } else {
+                MultipleLotteryCard()
             }
 
             Spacer(modifier = Modifier.height(12.dp))
         }
     }
 }
+

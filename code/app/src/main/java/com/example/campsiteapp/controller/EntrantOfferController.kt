@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import com.example.campsiteapp.data.LotteryDatabase
+import com.example.campsiteapp.model.Campsite
 import com.example.campsiteapp.model.Lottery
 import com.example.campsiteapp.model.Reservation
 import com.example.campsiteapp.model.ReservationDatabase
@@ -32,14 +33,14 @@ object EntrantOfferController {
         reservation that it created.
         Uses lottery.bookingStartDate, and lottery.bookingEndDate as the start and end date
      **/
-    fun entrantAcceptOfferHandler(deviceId: String, lottery: Lottery, startDate: String, endDate: String): Reservation {
+    fun entrantAcceptOfferHandler(deviceId: String, lottery: Lottery, campsite: Campsite, startDate: String, endDate: String, ): Reservation {
         val reservation = Reservation(
             entrantId = deviceId,
             lotteryId = lottery.id,
+            campsite = campsite,
             startDate = startDate,
             endDate = endDate,
             status = ReservationStatus.ACCEPTED,
-            campsite = lottery.campsite
         )
 
         reservationDB.addReservation(reservation)

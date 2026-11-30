@@ -18,7 +18,6 @@ data class Lottery(
     val id: String = "",
     val ownerId: String = "",
     val campsiteIds: List<String> = emptyList(),
-    var campsite: Campsite = Campsite(),
     var bookingStartDate: String = "",
     var bookingEndDate: String = "",
     var lotteryStartDate: String = "",

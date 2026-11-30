@@ -24,10 +24,11 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.IntentCompat
 import com.example.campsiteapp.controller.EntrantOfferController
 import com.example.campsiteapp.data.DeviceIDs
+import com.example.campsiteapp.model.Campsite
 import com.example.campsiteapp.model.Lottery
 import com.example.campsiteapp.model.Reservation
 import com.example.campsiteapp.ui.theme.CampsiteAppTheme
-import com.example.campsiteapp.view.components.CampsiteDetailsCard
+import com.example.campsiteapp.view.components.cards.CampsiteDetailsCard
 import com.example.campsiteapp.view.components.DateRangeDialog
 import com.example.campsiteapp.view.components.EntrantScreenHeader
 import com.example.campsiteapp.view.components.GuestCountDialog
@@ -57,8 +58,8 @@ class EntrantOfferScreen : ComponentActivity() {
                         hasOffer = hasOffer,
                         deviceId = deviceId,
 
-                        acceptUserOffer = {deviceId, lottery, startDate, endDate ->
-                            EntrantOfferController.entrantAcceptOfferHandler(deviceId, lottery, startDate, endDate)
+                        acceptUserOffer = {deviceId, lottery, campsite, startDate, endDate ->
+                            EntrantOfferController.entrantAcceptOfferHandler(deviceId, lottery, campsite, startDate, endDate)
 
                             // TODO: Controller here to accept the user offer
                         },
@@ -85,10 +86,12 @@ class EntrantOfferScreen : ComponentActivity() {
 fun EntrantOfferView(
     context: Activity,
     lottery: Lottery,
+    campsite: Campsite,
+
     hasOffer: Boolean,
     deviceId: String,
 
-    acceptUserOffer: (deviceId: String, lottery: Lottery, startDate: String, endDate: String) -> Reservation,
+    acceptUserOffer: (deviceId: String, lottery: Lottery, campsite: Campsite, startDate: String, endDate: String) -> Reservation,
     rejectUserOffer: (deviceId: String, lottery: Lottery) -> Unit,
     downloadUserOffer: (deviceId: String, reservation: Reservation) -> Unit,
 
@@ -119,7 +122,8 @@ fun EntrantOfferView(
             lottery = lottery,
             ExitHandler = {
                 context.finish()
-            }
+            },
+            campsite
         )
 
         val reservation = remember { mutableStateOf<Reservation?>(null) }
@@ -137,7 +141,7 @@ fun EntrantOfferView(
                 var selectedDates by remember { mutableStateOf("Select Dates") }
                 var selectedCount by remember { mutableIntStateOf(0)}
 
-                val maxCount: Int = lottery.campsite.occupancy.toInt()
+                val maxCount: Int = campsite.occupancy.toInt()
 
                 Text(
                     text = selectedDates,
@@ -152,8 +156,8 @@ fun EntrantOfferView(
 
                 if (showPicker) {
                     DateRangeDialog(
-                        startLimit = lottery.campsite.startDate,
-                        endLimit = lottery.campsite.endDate,
+                        startLimit = campsite.startDate,
+                        endLimit = campsite.endDate,
                         onDismiss = { showPicker = false },
                         onConfirm = { start, end ->
                             startDate = start

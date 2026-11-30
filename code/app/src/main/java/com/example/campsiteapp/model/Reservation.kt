@@ -17,7 +17,7 @@ package com.example.campsiteapp.model
  */
 data class Reservation(
     val id: String = "",
-    val campsite: Campsite = Campsite(),
+    val campsite: Campsite,
     val entrantId: String = "",
     val lotteryId: String = "",
     val startDate: String = "",
