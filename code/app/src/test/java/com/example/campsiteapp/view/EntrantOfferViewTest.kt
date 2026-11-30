@@ -11,15 +11,14 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.campsiteapp.model.Campsite
-import junit.framework.TestCase.assertEquals
-
 import com.example.campsiteapp.model.Lottery
 import com.example.campsiteapp.model.Winner
+import junit.framework.TestCase.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
@@ -35,11 +34,11 @@ class EntrantOfferViewTest {
         rule.setContent {
             EntrantOfferView(
                 context = rule.activity,
-                lottery = lottery, // build it like your commented-out preview
+                lottery = lottery,
                 campsite = campsite,
                 hasOffer = true,
                 deviceId = "abc123",
-                acceptUserOffer = { _, _, _, _, _, _ -> error("not used") },
+                acceptUserOffer = { _, _, _, _, _ -> error("not used") },
                 rejectUserOffer = { id, _ -> rejectedDeviceId = id },
                 downloadUserOffer = { _, _ -> }
             )
@@ -155,6 +154,8 @@ class EntrantOfferViewTest {
         rules = "No loud music after 10pm",
         image = "",
         status = "open",
+        ratingSum = 22,
+        ratingCount = 5,
         address = "6702 280 Bays Drive"
     )
 
