@@ -1,5 +1,5 @@
 /*
- * Popup showing all of a campsite's details and ratings, with buttons to remove them.
+ * Popup showing all of a campsite's details, ratings and reviews, with buttons to remove them.
  */
 package com.example.campsiteapp.view
 
@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import coil.compose.AsyncImage
+import com.example.campsiteapp.controller.CampsiteAdminController
 import com.example.campsiteapp.controller.CampsiteRating
 import com.example.campsiteapp.model.Campsite
 import com.example.campsiteapp.R
@@ -43,6 +44,7 @@ import com.example.campsiteapp.view.components.RemoveButton
  * @param ratings ratings left on the campsite.
  * @param profiles profiles used to name the raters.
  * @param onRemoveRating called when the admin confirms removing a rating.
+ * @param onRemoveReview called when the admin confirms removing the review of a rating.
  */
 @Composable
 fun AdminCampsiteDialog(
@@ -52,7 +54,10 @@ fun AdminCampsiteDialog(
     ratings: List<CampsiteRating> = emptyList(),
     profiles: List<User> = emptyList(),
     onRemoveRating: (CampsiteRating) -> Unit = {},
+    onRemoveReview: (CampsiteRating) -> Unit = {},
 ) {
+    val reviews = ratings.filter { it.review.isNotBlank() && it.review != CampsiteAdminController.REMOVED_REVIEW }
+
     Dialog(onDismissRequest = onDismiss) {
         Card {
             Column(
@@ -85,6 +90,11 @@ fun AdminCampsiteDialog(
                     // Keeps the campsite's remove button below from reading as another rating.
                     HorizontalDivider()
                 }
+                if (reviews.isNotEmpty()) {
+                    Text(stringResource(R.string.label_reviews), style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                    reviews.forEach { rating -> ReviewRow(rating, profiles, onRemove = { onRemoveReview(rating) }) }
+                    HorizontalDivider()
+                }
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
                     RemoveButton(
                         title = stringResource(R.string.remove_campsite_title),
@@ -110,17 +120,43 @@ private fun FieldRow(leftLabel: Int, leftValue: String, rightLabel: Int, rightVa
 
 /**
  * Rater's name and the stars they gave, with a button to remove the rating.
- * Raters without a profile or name are shown by device ID.
  */
 @Composable
 private fun RatingRow(rating: CampsiteRating, profiles: List<User>, onRemove: () -> Unit) {
-    val rater = profiles.find { it.deviceId == rating.raterId }?.name?.ifBlank { null } ?: rating.raterId
+    RemovableRow(
+        text = stringResource(R.string.rating_by, raterName(rating, profiles), rating.stars),
+        removeTitle = stringResource(R.string.remove_rating_title),
+        removeMessage = stringResource(R.string.remove_rating_message),
+        onRemove = onRemove,
+    )
+}
+
+/**
+ * Reviewer's name and their written review, with a button to remove the review.
+ */
+@Composable
+private fun ReviewRow(rating: CampsiteRating, profiles: List<User>, onRemove: () -> Unit) {
+    RemovableRow(
+        text = stringResource(R.string.review_by, raterName(rating, profiles), rating.review),
+        removeTitle = stringResource(R.string.remove_review_title),
+        removeMessage = stringResource(R.string.remove_review_message),
+        onRemove = onRemove,
+    )
+}
+
+/**
+ * [text] with a remove button on its right.
+ */
+@Composable
+private fun RemovableRow(text: String, removeTitle: String, removeMessage: String, onRemove: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.rating_by, rater, rating.stars), modifier = Modifier.weight(1f))
-        RemoveButton(
-            title = stringResource(R.string.remove_rating_title),
-            message = stringResource(R.string.remove_rating_message),
-            onConfirm = onRemove,
-        )
+        Text(text, modifier = Modifier.weight(1f))
+        RemoveButton(title = removeTitle, message = removeMessage, onConfirm = onRemove)
     }
 }
+
+/**
+ * Name of the rater from their profile, or their device ID if they have no profile or name.
+ */
+private fun raterName(rating: CampsiteRating, profiles: List<User>): String =
+    profiles.find { it.deviceId == rating.raterId }?.name?.ifBlank { null } ?: rating.raterId

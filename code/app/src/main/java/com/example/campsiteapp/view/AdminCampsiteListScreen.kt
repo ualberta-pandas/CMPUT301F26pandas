@@ -46,6 +46,7 @@ import com.example.campsiteapp.view.components.ScreenScaffold
  * @param onShowRatings called when a campsite's details open, so its ratings can be loaded.
  * @param onHideRatings called when the details close.
  * @param onRemoveRating called when the admin confirms removing a rating of a campsite.
+ * @param onRemoveReview called when the admin confirms removing the review of a rating of a campsite.
  */
 @Composable
 fun AdminCampsiteListScreen(
@@ -57,6 +58,7 @@ fun AdminCampsiteListScreen(
     onShowRatings: (Campsite) -> Unit = {},
     onHideRatings: () -> Unit = {},
     onRemoveRating: (Campsite, CampsiteRating) -> Unit = { _, _ -> },
+    onRemoveReview: (Campsite, CampsiteRating) -> Unit = { _, _ -> },
 ) {
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -86,6 +88,7 @@ fun AdminCampsiteListScreen(
             ratings = ratings,
             profiles = profiles,
             onRemoveRating = { onRemoveRating(campsite, it) },
+            onRemoveReview = { onRemoveReview(campsite, it) },
         )
     }
 }
