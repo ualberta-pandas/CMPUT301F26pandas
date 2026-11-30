@@ -218,19 +218,29 @@ fun EntrantOfferView(
                 rulesReviewed = rulesReviewed
             )
         }
-    }
-    if (showReviewRulesPopup){
-        ReviewRulesPopup(
-            campsite.rules,
-            {
-                rulesReviewed = true
-                showReviewRulesPopup = false
-            },
-            {
-                rulesReviewed = false
-                showReviewRulesPopup = false
-            }
-        )
+
+        if (showReviewRulesPopup){
+            ReviewRulesPopup(
+                campsite.rules,
+                {
+                    rulesReviewed = true
+                    showReviewRulesPopup = false
+                },
+                {
+                    rulesReviewed = false
+                    showReviewRulesPopup = false
+                }
+            )
+        }
+
+        if (offerAccepted.value || offerRejected.value){
+            DownloadOffer(
+                downloadUserOffer,
+                offerRejected,
+                deviceId = deviceId,
+                reservation = reservation
+                )
+        }
     }
 }
 
