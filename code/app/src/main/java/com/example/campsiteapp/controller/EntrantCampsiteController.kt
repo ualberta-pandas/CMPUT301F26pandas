@@ -65,7 +65,7 @@ object EntrantCampsiteController {
         return CampsiteListing(campsite, lotteryToShow(campsite, lotteries, LocalDate.now().toString()))
     }
 
-    fun getListingBySearch(searchResult: Triple<String, String, String>): List<CampsiteListing>? {
+    fun getListingBySearch(searchResult: Triple<String, String, String>): List<CampsiteListing> {
         val campName = Regex(Regex.escape(searchResult.first), RegexOption.IGNORE_CASE)
 
         return getAllListings().filter { listing ->
