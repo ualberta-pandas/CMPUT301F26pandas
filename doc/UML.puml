@@ -73,12 +73,14 @@ package "Entrant" as LE {
       }
     class CampsiteDetailsScreen <<Activity>> {
         .. Campsite + lottery details ..
-        Join / leave waitlist
+        Join / leave waitlist,
+        Reviews (N) → everyone's reviews
       }
     class EntrantOfferScreen <<Activity>> {
         .. Lottery win (US 01.04.01–02) ..
         Pick free dates + guest count,
-        accept / reject, confirmation CSV
+        accept / reject, confirmation CSV,
+        campsite rules popup before accepting
       }
     class ReservationDetailsScreen <<Activity>> {
         .. Booked reservation (US 01.04.03) ..
@@ -88,7 +90,7 @@ package "Entrant" as LE {
     class PastReservationsScreen <<Activity>> {
         .. Past reservations ..
         Completed / cancelled / rejected / expired,
-        star rating for completed stays
+        rate + review completed stays (US 01.13)
       }
   }
   package "controller + helper" as LEC {
@@ -101,6 +103,7 @@ package "Entrant" as LE {
         +cancelReservation(r): Boolean  // frees spot via EntrantOfferController
         +downloadCancellationCsv(ctx, r, campsite): Boolean
         +notifyCancellation(ctx, r, campsite)
+        +openScannedCampsite(ctx, scannedId)  // QR scan → details
         +toggle*Screen(...)  // starts Activities, incl. MultipleLotteryScreen
       }
     class EntrantOfferController <<object>> {
@@ -150,11 +153,14 @@ package "Entrant" as LE {
         queries [reservations] directly
         (same collection as ReservationDatabase)
       }
-    class RatingController <<controller>> {
-        .. Ratings ..
-        +saveRating(campsiteId, deviceId, stars)
-        updates [ratings] and the campsite's
-        ratingSum / ratingCount in [campsites]
+    class ReviewController <<object>> {
+        .. Ratings + reviews (US 01.13.01–02) ..
+        +canReview(r): Boolean  // completed stays
+        +validate(stars, text): String?
+        +postReview(campsiteId, deviceId, stars, text)
+        +getMyReview(campsiteId, deviceId): CampsiteReview?
+        +listenToReviews(campsiteId, cb)
+        reads / writes [campsites]/{id}/[ratings]
       }
     class ReservationNotifications <<object>> {
         .. Local phone notifications ..
@@ -201,11 +207,12 @@ package "Owner" as LO {
       }
     class LotteryForm <<Composable>> {
         .. Create / edit lottery ..
-        Campsites, lottery + booking dates,
-        winners, waitlist limit
+        Own + other owners' campsites, lottery
+        + booking dates, winners, waitlist limit
       }
     class QrScanScreen <<Composable>> {
-        .. Shows a campsite's QR code ..
+        .. Campsite QR code ..
+        Show it, save it to the gallery
       }
   }
   package "controller" as LOC {
@@ -255,10 +262,12 @@ package "Admin" as LA {
       }
     class AdminApp <<Composable>> {
         .. Admin navigation ..
-        Menu → campsites / profiles / images / messages
+        Menu → campsites / profiles / images /
+        messages / notifications
         AdminCampsiteListScreen, AdminCampsiteDialog,
         AdminProfileListScreen, AdminProfileScreen,
-        AdminImageListScreen, AdminMessageLogScreen
+        AdminImageListScreen, AdminMessageLogScreen,
+        AdminNotificationLogScreen
       }
   }
   package "controller" as LAC {
@@ -266,6 +275,9 @@ package "Admin" as LA {
         .. Admin: campsites ..
         +campsites: List<Campsite>
         +removeCampsite(id, onFailure)
+        +ratings: List<CampsiteRating>  // of the shown campsite
+        +removeRating(campsiteId, rating, onFailure)
+        +removeReview(campsiteId, rating, onFailure)
       }
     class ProfileAdminController <<controller>> {
         .. Admin: profiles ..
@@ -287,6 +299,11 @@ package "Admin" as LA {
         +chats: List<Chat>
         +messages: List<Message>
         +openChat(chat) / closeChat()
+      }
+    class NotificationAdminController <<controller>> {
+        .. Admin: notification log ..
+        +notifications: List<LoggedNotification>
+        reads [notifications] directly
       }
   }
 }
@@ -311,6 +328,8 @@ package "Shared UI components" as LS {
       CampsiteDetailsCard – campsite + lottery info
       CampsiteCard / MultipleLotteryCard – lottery cards
       StarRating – 1–5 star picker
+      ReviewForm / ReviewsList / ReviewsDialog – reviews
+      QrScannerButton – scan a campsite QR (ML Kit) in the header
       DateRangeDialog – range picker, greys out booked days
       GuestCountDialog – +/- guest counter
       ScreenScaffold, LabelledField, RemoveButton,
@@ -334,6 +353,7 @@ package "data (Firestore)" as D {
     +campsites: List<Campsite>  // live
     +addCampsite(c) / updateCampsite(old, new)
     +deleteCampsite(id)
+    +fetchCampsiteById(id, cb)
   }
   class ReservationDatabase <<Firestore>> {
     .. [reservations]  (file in model/) ..
@@ -427,6 +447,11 @@ package "model" as M {
   class ImageLogEntry <<data>> {
     image (URL), deviceId, timestamp
   }
+  class CampsiteReview <<data>> {
+    raterId  // device ID = ratings doc id
+    stars  // 1–5
+    review, reviewerName, postedOn
+  }
   class Notification <<data>> {
     id, sender, receiver
     description, dateSent
@@ -451,6 +476,7 @@ Lottery -[hidden]right- Chat
 Chat -[hidden]right- User
 User -[hidden]right- ImageLogEntry
 ImageLogEntry -[hidden]right- Notification
+Notification -[hidden]right- CampsiteReview
 
 ' ---------------- view -> controller / data ----------------
 MainActivity --> DeviceIDs
@@ -464,7 +490,8 @@ EntrantOfferScreen --> BookingAvailability
 ReservationDetailsScreen --> EntrantCampsiteController
 ReservationDetailsScreen --> ReservationCancellation
 PastReservationsScreen --> ReservationController
-PastReservationsScreen --> RatingController
+PastReservationsScreen --> ReviewController
+CampsiteDetailsScreen --> ReviewController
 MultipleLotteryScreen --> EntrantCampsiteController
 MultipleLotteryScreen --> EntrantOfferController
 
@@ -486,6 +513,7 @@ AdminApp --> CampsiteAdminController
 AdminApp --> ProfileAdminController
 AdminApp --> ImageAdminController
 AdminApp --> MessageAdminController
+AdminApp --> NotificationAdminController
 
 ProfileActivity --> ProfileDatabase
 MessagesActivity --> MessagesDatabase
@@ -534,6 +562,7 @@ Lottery ..> "1..*" Campsite
 Winner ..> "0..1" Campsite
 Reservation o-- "1" Campsite
 Reservation --> "1" ReservationStatus
+Campsite *-- "*" CampsiteReview
 Reservation ..> Lottery
 Owner -up-|> User
 Chat o-- "*" Message
@@ -541,7 +570,8 @@ Chat o-- "*" Message
 note bottom of M
   Placeholders not shown: model/Admin, model/Entrant (empty), model/ImageUploadService
   (unused older copy of controller/ImageUploadService), CampsiteApp.kt (commented out),
-  model/Quad and view/WaitlisterNotificationList (not used yet).
+  model/Quad, view/WaitlisterNotificationList and controller/RatingController.saveRating
+  (replaced by ReviewController) are not used.
   Dates are yyyy-MM-dd strings compared as text. Users are identified by hashed device ID (no login).
 end note
 @enduml
