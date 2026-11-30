@@ -1,18 +1,23 @@
 package com.example.campsiteapp.view
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.campsiteapp.model.Chat
 import com.example.campsiteapp.model.Message
 import com.example.campsiteapp.model.User
+import com.google.firebase.Timestamp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
  * Tests for browsing chats and reading their message logs as an admin.
@@ -47,7 +52,11 @@ class AdminMessageLogScreenTest {
     private var closed = 0
     private var tappedSender: User? = null
 
-    private fun setScreen(chats: List<Chat> = listOf(chat), profiles: List<User> = listOf(owner, entrant)) {
+    private fun setScreen(
+        chats: List<Chat> = listOf(chat),
+        profiles: List<User> = listOf(owner, entrant),
+        messages: List<Message> = this.messages,
+    ) {
         composeRule.setContent {
             AdminMessageLogScreen(
                 chats = chats,
@@ -118,5 +127,27 @@ class AdminMessageLogScreenTest {
         composeRule.onNodeWithText("device-owner").performClick()
 
         assertNull(tappedSender)
+    }
+
+    /** Each message in the log shows the time and date it was sent. */
+    @Test
+    fun message_showsTimeAndDateSent() {
+        val sent = Date(1_764_500_000_000)
+        setScreen(messages = listOf(Message(messageId = "m1", messageText = "Hi", senderId = "device-owner", timestamp = Timestamp(sent))))
+
+        composeRule.onNodeWithText("Olivia and Ethan").performClick()
+
+        val expected = SimpleDateFormat("HH:mm yyyy-MM-dd", Locale.getDefault()).format(sent)
+        composeRule.onNodeWithText(expected, substring = true).assertExists()
+    }
+
+    /** A message that is only a picture still appears in the log. */
+    @Test
+    fun imageMessage_showsTheImage() {
+        setScreen(messages = listOf(Message(messageId = "m1", senderId = "device-owner", image = "https://example.com/a.jpg")))
+
+        composeRule.onNodeWithText("Olivia and Ethan").performClick()
+
+        composeRule.onNodeWithContentDescription("Uploaded image").assertExists()
     }
 }
