@@ -5,14 +5,14 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.campsiteapp.model.Campsite
-import junit.framework.TestCase.assertEquals
-
 import com.example.campsiteapp.model.Lottery
+import com.example.campsiteapp.model.Winner
+import junit.framework.TestCase.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
@@ -28,10 +28,11 @@ class EntrantOfferViewTest {
         rule.setContent {
             EntrantOfferView(
                 context = rule.activity,
-                lottery = lottery, // build it like your commented-out preview
+                lottery = lottery,
+                campsite = campsite,
                 hasOffer = true,
                 deviceId = "abc123",
-                acceptUserOffer = { _, _, _, _ -> error("not used") },
+                acceptUserOffer = { _, _, _, _, _ -> error("not used") },
                 rejectUserOffer = { id, _ -> rejectedDeviceId = id },
                 downloadUserOffer = { _, _ -> }
             )
@@ -59,14 +60,14 @@ class EntrantOfferViewTest {
         rules = "No loud music after 10pm",
         image = "",
         status = "open",
-        rating = 4.4,
+        ratingSum = 22,
+        ratingCount = 5,
         address = "6702 280 Bays Drive"
     )
 
     private val lottery = Lottery(
         id = "lottery1",
         campsiteIds = listOf("1"),
-        campsite = campsite,
         bookingStartDate = "2026-10-31",
         bookingEndDate = "2026-11-07",
         lotteryStartDate = "2026-09-22",
@@ -75,6 +76,6 @@ class EntrantOfferViewTest {
         waitlistMax = 50,
         waitlist = arrayListOf("abc123", "xyz789"),
         status = "open",
-        winners = arrayListOf("abc123")
+        winners = arrayListOf(Winner(winnerId = "abc123", campsiteId = "1"))
     )
 }
