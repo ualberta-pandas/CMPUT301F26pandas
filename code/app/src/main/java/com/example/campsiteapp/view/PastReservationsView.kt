@@ -2,8 +2,8 @@
  * Screen listing an entrant's past reservations, including cancelled, rejected
  * and expired ones.
  *
- * Outstanding issues:
- * - Rating a past reservation (US 01.13.01) is not implemented yet.
+ * Completed stays can be rated and reviewed (US 01.13.01–02); the review is shown to
+ * everyone on the campsite's details screen.
  */
 package com.example.campsiteapp.view
 
@@ -19,11 +19,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -34,7 +34,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import com.example.campsiteapp.controller.EntrantCampsiteController
 import com.example.campsiteapp.controller.ReservationController
-import com.example.campsiteapp.controller.saveRating
+import com.example.campsiteapp.controller.ReviewController
+import com.example.campsiteapp.model.CampsiteReview
+import com.example.campsiteapp.view.components.ReviewForm
 import com.example.campsiteapp.data.DeviceIDs
 
 import com.example.campsiteapp.model.Reservation
@@ -102,40 +104,49 @@ private fun ReservationCard(reservation: Reservation, deviceID: String) {
     ) {
         Text(campsite?.name ?: "", fontSize = 18.sp)
         Text(campsite?.address ?: "", fontSize = 12.sp, color = Color.Gray)
-        Text("Camped ${reservation.startDate} - ${reservation.endDate}", fontSize = 12.sp)
+        val guests = when (reservation.guestCount) { 0 -> ""; 1 -> ", 1 person"; else -> ", ${reservation.guestCount} people" }
+        Text("Camped ${reservation.startDate} - ${reservation.endDate}$guests", fontSize = 12.sp)
         Text(
             reservation.status.displayText,
             fontSize = 12.sp,
             color = if (reservation.status == ReservationStatus.COMPLETED) Color.Gray else Color.Red,
         )
 
-        val averageRating = if (reservation.campsite.ratingCount > 0) {
-            "%.1f".format(reservation.campsite.ratingSum.toDouble() / reservation.campsite.ratingCount)
-        } else {
-            "0.0"
-        }
-
+        val averageRating = campsite?.takeIf { it.ratingCount > 0 }
+            ?.let { "%.1f".format(it.ratingSum.toDouble() / it.ratingCount) } ?: "0.0"
         Text(text = "$averageRating/5 stars", fontSize = 12.sp)
 
-        var showRating by remember { mutableStateOf(false) }
-        var rating by remember { mutableIntStateOf(0) }
-
-        Button(onClick = { showRating = true }) { Text("Rate campsite") }
-
-        if (showRating) {
-            StarRating(
-                rating = rating,
-                onRatingChange = { number ->
-                    rating = number
-                }
-            )
-
-            Button(onClick = {
-                saveRating(reservation.campsiteId, deviceId = deviceID, rating)
-                showRating = false
-            }) {
-                Text("Submit")
-            }
+        if (ReviewController.canReview(reservation)) {
+            ReviewSection(reservation.campsiteId, deviceID)
         }
     }
+}
+
+/** Loads the entrant's review of [campsiteId] and shows the form to post or edit it. */
+@Composable
+private fun ReviewSection(campsiteId: String, deviceID: String) {
+    var myReview by remember { mutableStateOf<CampsiteReview?>(null) }
+    var posting by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(campsiteId, deviceID) {
+        myReview = ReviewController.getMyReview(campsiteId, deviceID)
+    }
+
+    ReviewForm(
+        existing = myReview,
+        posting = posting,
+        error = error,
+        onPost = { stars, text ->
+            posting = true
+            error = null
+            scope.launch {
+                runCatching { ReviewController.postReview(campsiteId, deviceID, stars, text) }
+                    .onSuccess { myReview = ReviewController.getMyReview(campsiteId, deviceID) }
+                    .onFailure { error = "Couldn't post your review. Try again." }
+                posting = false
+            }
+        },
+    )
 }
