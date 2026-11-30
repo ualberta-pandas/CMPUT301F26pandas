@@ -6,6 +6,9 @@ import android.content.Intent
 import com.example.campsiteapp.data.CampsitesDatabase
 import com.example.campsiteapp.model.Lottery
 import com.example.campsiteapp.data.LotteryDatabase
+import com.example.campsiteapp.data.ProfileDatabase
+import com.example.campsiteapp.helper.ReservationNotifications
+import com.example.campsiteapp.helper.saveCsvToDownloads
 import com.example.campsiteapp.model.Campsite
 import com.example.campsiteapp.model.Quad
 import com.example.campsiteapp.model.Reservation
@@ -18,6 +21,7 @@ import com.example.campsiteapp.view.CampsiteListScreen
 import com.example.campsiteapp.view.OwnerActivity
 import com.example.campsiteapp.view.EntrantHomeScreen
 import com.example.campsiteapp.view.MessagesActivity
+import com.example.campsiteapp.view.MultipleLotteryScreen
 import com.example.campsiteapp.view.ProfileActivity
 import com.example.campsiteapp.view.ReservationDetailsScreen
 import java.time.LocalDate
@@ -33,13 +37,12 @@ data class LotteryResult(
 
 object EntrantCampsiteController {
 
-    private val lotteryDB by lazy { LotteryDatabase() }
-    private val reservationDB by lazy { ReservationDatabase() }
-    private val campsitesDB by lazy { CampsitesDatabase() }
+    private val lotteryDB = LotteryDatabase()
+    private val reservationDB = ReservationDatabase()
+    private val campsitesDB = CampsitesDatabase()
 
     private val lotteries: List<Lottery> get() = lotteryDB.lotteries
     private val reservations: List<Reservation> get() = reservationDB.reservations
-    private val campsites: List<Campsite> get() = campsitesDB.campsites
 
     // The two date formats that can be saved in the database
     private val fmt: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
@@ -68,13 +71,10 @@ object EntrantCampsiteController {
         val from = if (parts.size == 2) parseAnyDate(parts[0]) else null
         val to = if (parts.size == 2) parseAnyDate(parts[1]) else null
 
-        // look up campsites by id once, so each lottery check is quick
-        val campsitesById = campsites.associateBy { it.id }
-
         return lotteries.mapNotNull { lottery ->
             // use the lottery's campsite IDs to get the real campsite data
             val matching = lottery.campsiteIds
-                .mapNotNull { campsiteId -> campsitesById[campsiteId] }
+                .mapNotNull { campsiteId -> getCampsiteById(campsiteId) }
                 .filter { camp ->
                     val campStart = parseAnyDate(camp.startDate)
                     val campEnd = parseAnyDate(camp.endDate)
@@ -126,11 +126,33 @@ object EntrantCampsiteController {
     /**
      * Cancels [reservation], moving it from the entrant's confirmed bookings to their past reservations,
      * and gives up their spot so the lottery it was won from draws another winner.
+     * Does nothing and returns false if it's past the cancellation deadline (US 01.04.03).
      */
-    fun cancelReservation(reservation: Reservation) {
+    fun cancelReservation(reservation: Reservation): Boolean {
+        if (!ReservationCancellation.canCancel(reservation)) return false
         reservationDB.updateStatus(reservation.id, ReservationStatus.CANCELLED)
         lotteries.find { it.id == reservation.lotteryId }
             ?.let { EntrantOfferController.entrantRejectOfferHandler(reservation.entrantId, it) }
+        return true
+    }
+
+    /**
+     * Saves a CSV confirming that [reservation] at [campsite] was cancelled to Downloads
+     * (US 01.07.02). Returns true if it was saved.
+     */
+    fun downloadCancellationCsv(context: Context, reservation: Reservation, campsite: Campsite): Boolean {
+        val csv = ReservationCancellation.cancellationCsv(reservation, campsite)
+        return saveCsvToDownloads(context, ReservationCancellation.csvFileName(reservation), csv) != null
+    }
+
+    /**
+     * Shows a "Reservation cancelled" notification on this device if the entrant has
+     * notifications turned on in their profile (US 01.07.02).
+     */
+    suspend fun notifyCancellation(context: Context, reservation: Reservation, campsite: Campsite) {
+        val profile = runCatching { ProfileDatabase().getProfile(reservation.entrantId) }.getOrNull()
+        if (profile?.notificationsEnabled == false) return
+        ReservationNotifications.notifyCancelled(context, campsite.name, reservation.startDate, reservation.endDate)
     }
 
     fun toggleSearchResultsScreen(context: Context, userSearch: Quad<String, String, String, String>) {
@@ -141,7 +163,6 @@ object EntrantCampsiteController {
         intent.putExtra("guests", userSearch.fourth)
         context.startActivity(intent)
     }
-
 
     fun toggleCampsiteDetailsScreen(context: Context, lotteryId: String, campsiteId: String) {
         val lottery = lotteries.firstOrNull { it.id == lotteryId } ?: return
@@ -201,6 +222,12 @@ object EntrantCampsiteController {
 
     fun toggleMenuScreen(context: Context) {
         val intent = Intent(context, EntrantHomeScreen::class.java)
+        context.startActivity(intent)
+    }
+
+    fun toggleMultipleLotteryScreen(context: Context, lottery: Lottery) {
+        val intent = Intent(context, MultipleLotteryScreen::class.java)
+        intent.putExtra("lottery", lottery)
         context.startActivity(intent)
     }
 }
