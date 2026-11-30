@@ -39,6 +39,7 @@ class ReservationDatabase {
                 "lotteryId" to reservation.lotteryId,
                 "startDate" to reservation.startDate,
                 "endDate" to reservation.endDate,
+                "campsite" to reservation.campsite,
                 "status" to reservation.status
             )
         )

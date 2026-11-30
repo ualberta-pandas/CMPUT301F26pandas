@@ -35,8 +35,8 @@ object EntrantCampsiteController {
 
 
     /**
-     Returns a list of the lotteries that have their campsites matching
-     the user result. Probably going to be done by some regex
+    Returns a list of the lotteries that have their campsites matching
+    the user result. Probably going to be done by some regex
      **/
     fun getResultsBySearch(searchResult: Triple<String, String, String>): List<Lottery>{
         val campName = Regex(Regex.escape(searchResult.first), RegexOption.IGNORE_CASE)
