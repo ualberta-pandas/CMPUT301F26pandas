@@ -2,6 +2,7 @@ package com.example.campsiteapp.view
 
 import android.app.Activity
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -78,7 +79,12 @@ class EntrantOfferScreen : ComponentActivity() {
                         },
 
                         downloadUserOffer = { deviceId, reservation ->
-                            EntrantOfferController.downloadUserOffer(this@EntrantOfferScreen, deviceId, reservation)
+                            val saved = EntrantOfferController.downloadUserOffer(this@EntrantOfferScreen, deviceId, reservation)
+                            Toast.makeText(
+                                this@EntrantOfferScreen,
+                                if (saved != null) "Confirmation saved to Downloads" else "Couldn't save the CSV",
+                                Toast.LENGTH_SHORT
+                            ).show()
                         },
 
                         modifier = Modifier.padding(innerPadding),
@@ -376,11 +382,11 @@ fun DownloadOffer(
                 },
                 shape = pill,
                 modifier = Modifier
-                    .width(128.dp)
+                    .testTag("downloadConfirmationCsv")
                     .padding(8.dp)
-                    .height(40.dp)
             ) {
-                Icon(Icons.Outlined.Download, contentDescription = "download confirmation CSV")
+                Icon(Icons.Outlined.Download, contentDescription = null)
+                Text("  download confirmation CSV", fontSize = 14.sp)
             }
         }
     }

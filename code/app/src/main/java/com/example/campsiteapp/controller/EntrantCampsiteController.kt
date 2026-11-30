@@ -5,6 +5,10 @@ import android.content.Context
 import android.content.Intent
 import com.example.campsiteapp.model.Lottery
 import com.example.campsiteapp.data.LotteryDatabase
+import com.example.campsiteapp.data.ProfileDatabase
+import com.example.campsiteapp.helper.ReservationNotifications
+import com.example.campsiteapp.helper.saveCsvToDownloads
+import com.example.campsiteapp.model.Campsite
 import com.example.campsiteapp.model.Reservation
 import com.example.campsiteapp.model.ReservationDatabase
 import com.example.campsiteapp.model.ReservationStatus
@@ -79,11 +83,33 @@ object EntrantCampsiteController {
     /**
      * Cancels [reservation], moving it from the entrant's confirmed bookings to their past reservations,
      * and gives up their spot so the lottery it was won from draws another winner.
+     * Does nothing and returns false if it's past the cancellation deadline (US 01.04.03).
      */
-    fun cancelReservation(reservation: Reservation) {
+    fun cancelReservation(reservation: Reservation): Boolean {
+        if (!ReservationCancellation.canCancel(reservation)) return false
         reservationDB.updateStatus(reservation.id, ReservationStatus.CANCELLED)
         lotteries.find { it.id == reservation.lotteryId }
             ?.let { EntrantOfferController.entrantRejectOfferHandler(reservation.entrantId, it) }
+        return true
+    }
+
+    /**
+     * Saves a CSV confirming that [reservation] at [campsite] was cancelled to Downloads
+     * (US 01.07.02). Returns true if it was saved.
+     */
+    fun downloadCancellationCsv(context: Context, reservation: Reservation, campsite: Campsite): Boolean {
+        val csv = ReservationCancellation.cancellationCsv(reservation, campsite)
+        return saveCsvToDownloads(context, ReservationCancellation.csvFileName(reservation), csv) != null
+    }
+
+    /**
+     * Shows a "Reservation cancelled" notification on this device if the entrant has
+     * notifications turned on in their profile (US 01.07.02).
+     */
+    suspend fun notifyCancellation(context: Context, reservation: Reservation, campsite: Campsite) {
+        val profile = runCatching { ProfileDatabase().getProfile(reservation.entrantId) }.getOrNull()
+        if (profile?.notificationsEnabled == false) return
+        ReservationNotifications.notifyCancelled(context, campsite.name, reservation.startDate, reservation.endDate)
     }
 
     fun toggleSearchResultsScreen(context: Context, userSearch: Triple<String,String,String>){

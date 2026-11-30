@@ -60,6 +60,7 @@ class EntrantOfferViewTest {
     )
 
     private var accepted: List<Any>? = null
+    private var downloaded: com.example.campsiteapp.model.Reservation? = null
 
     private fun showOffer(lottery: Lottery, bookedDays: Set<String> = emptySet()) {
         rule.setContent {
@@ -73,7 +74,7 @@ class EntrantOfferViewTest {
                     com.example.campsiteapp.model.Reservation(entrantId = id, startDate = start, endDate = end, guestCount = guests)
                 },
                 rejectUserOffer = { _, _ -> },
-                downloadUserOffer = { _, _ -> },
+                downloadUserOffer = { _, r -> downloaded = r },
                 bookedDays = bookedDays
             )
         }
@@ -116,6 +117,11 @@ class EntrantOfferViewTest {
         assertEquals(listOf("abc123", "lottery2", "2026-10-06", "2026-10-08", 2), accepted)
         rule.onNodeWithText("Offer Accepted").assertIsDisplayed()
         rule.onNodeWithText("2 Guests").assertIsDisplayed()
+
+        rule.onNodeWithText("download confirmation CSV", substring = true).assertIsDisplayed()
+        rule.onNodeWithTag("downloadConfirmationCsv").performClick()
+        assertEquals("2026-10-06", downloaded?.startDate)
+        assertEquals(2, downloaded?.guestCount)
     }
 
     @Test

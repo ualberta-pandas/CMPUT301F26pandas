@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.campsiteapp.controller.EntrantCampsiteController
 import com.example.campsiteapp.controller.EntrantOfferController
+import com.example.campsiteapp.controller.ReservationCancellation
 
 import com.example.campsiteapp.model.Campsite
 import com.example.campsiteapp.data.DeviceIDs
@@ -411,10 +412,13 @@ fun DisplayBookingsAsCards(
                     )
                     Text(text = "Available from ${campsite.startDate}", fontSize = 12.sp)
 
-                    val status: Pair<String, Color> = Pair(
-                        "Booked - Cancel Before ${campsite.startDate}",
-                        Color(0xFFB5C7BE)
-                    )
+                    val deadline = ReservationCancellation.cancelDeadline(reservation)
+                    val status: Pair<String, Color> = when {
+                        deadline.isBlank() -> Pair("Booked", Color(0xFFB5C7BE))
+                        ReservationCancellation.canCancel(reservation) ->
+                            Pair("Booked - Cancel before $deadline", Color(0xFFB5C7BE))
+                        else -> Pair("Booked - Can no longer cancel", Color(0xFFB5C7BE))
+                    }
                     Text(
                         text = status.first,
                         color = Color.Black,
