@@ -14,10 +14,15 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.robolectric.annotation.Config
 
 
 // AI made these test-cases (no reason for manual bruh)
 
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34])
 class EntrantHomeScreenViewTest {
 
     @get:Rule
@@ -34,7 +39,8 @@ class EntrantHomeScreenViewTest {
                 context = rule.activity,
                 openEntrantOfferScreen = { _, _ -> },
                 openReservationDetailsScreen = {},
-                openPastReservationsScreen = onPastReservations
+                openPastReservationsScreen = onPastReservations,
+                openMessages = {}
             )
         }
     }
