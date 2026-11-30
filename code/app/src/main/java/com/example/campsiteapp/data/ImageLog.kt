@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateListOf
 import com.example.campsiteapp.model.ImageLogEntry
 import com.example.campsiteapp.model.User
 import com.google.firebase.Firebase
+import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.firestore
 import kotlinx.coroutines.tasks.await
 
@@ -24,9 +25,9 @@ import kotlinx.coroutines.tasks.await
  * @property _imageLogEntries a mutableStateListOf log entries (ImageLogEntry class objects), updated with values from imageLogRef
  * @property imageLogRef has the collection of log entries stored in the database, updated via snapshot listener
  */
-class ImageLog {
+class ImageLog ( private val db: FirebaseFirestore = Firebase.firestore ){
     private val _imageLogEntries = mutableStateListOf<ImageLogEntry>()
-    private val imageLogRef = Firebase.firestore.collection("imageLog")
+    private val imageLogRef = db.collection("imageLog")
 
     /**
      * Adds an image log entry to the database
