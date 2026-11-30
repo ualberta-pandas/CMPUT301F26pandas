@@ -48,6 +48,7 @@ import com.example.campsiteapp.controller.OwnerReservationsController
 import com.example.campsiteapp.data.CampsitesDatabase
 import com.example.campsiteapp.data.DeviceIDs
 import com.example.campsiteapp.data.LotteryDatabase
+import com.example.campsiteapp.data.ProfileDatabase
 import com.example.campsiteapp.model.Owner
 import com.example.campsiteapp.model.ReservationDatabase
 
@@ -67,6 +68,7 @@ fun OwnerHomeScreen(
     var selectedIndex by remember { mutableIntStateOf(0) }
     val lotteryController = remember(lotteryDatabase) { LotteryController(lotteryDatabase) }
     val reservationDatabase = remember { ReservationDatabase() }
+    val profileDatabase = remember { ProfileDatabase() }
     val context = LocalContext.current
 
     Log.d("DEVICE", "deviceId=$deviceId")
@@ -141,6 +143,7 @@ fun OwnerHomeScreen(
                 },
                 campsites = campsitesDatabase.campsites,
                 currentOwnerId = deviceId,
+                profiles = profileDatabase.getProfiles(),
                 onCreateLottery = { lotteryController.createLottery(it) },
                 onUpdateLottery = { lotteryController.updateLottery(it) }
             )
