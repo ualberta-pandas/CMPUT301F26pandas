@@ -28,7 +28,8 @@ object PoolingSystem {
         query.get().addOnSuccessListener { result ->
             for (doc in result){
                 val lottery = doc.toObject(Lottery::class.java).copy(id = doc.id)
-                if (lottery.winners.isNotEmpty() || lottery.waitlist.isEmpty()) continue
+                lottery.winners.removeAll { it.winnerId.isBlank() }
+                if (lottery.winners.isNotEmpty() || lottery.waitlist.none { it.isNotBlank() }) continue
 
                 drawnLotteries.add(lottery) // Might help when it comes to debugging
 

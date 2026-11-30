@@ -17,6 +17,7 @@ import com.example.campsiteapp.view.CampsiteListScreen
 import com.example.campsiteapp.view.OwnerActivity
 import com.example.campsiteapp.view.EntrantHomeScreen
 import com.example.campsiteapp.view.MessagesActivity
+import com.example.campsiteapp.view.MultipleLotteryScreen
 import com.example.campsiteapp.view.ProfileActivity
 import com.example.campsiteapp.view.ReservationDetailsScreen
 
@@ -158,6 +159,12 @@ object EntrantCampsiteController {
 
     fun toggleMenuScreen(context: Context) {
         val intent = Intent(context, EntrantHomeScreen::class.java)
+        context.startActivity(intent)
+    }
+
+    fun toggleMultipleLotteryScreen(context: Context, lottery: Lottery) {
+        val intent = Intent(context, MultipleLotteryScreen::class.java)
+        intent.putExtra("lottery", lottery)
         context.startActivity(intent)
     }
 }
