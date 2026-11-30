@@ -29,7 +29,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
@@ -37,7 +36,6 @@ import com.example.campsiteapp.controller.EntrantCampsiteController
 import com.example.campsiteapp.controller.ReservationController
 import com.example.campsiteapp.controller.saveRating
 import com.example.campsiteapp.data.DeviceIDs
-import com.example.campsiteapp.model.Campsite
 
 import com.example.campsiteapp.model.Reservation
 import com.example.campsiteapp.model.ReservationStatus
@@ -111,8 +109,8 @@ private fun ReservationCard(reservation: Reservation, deviceID: String) {
             color = if (reservation.status == ReservationStatus.COMPLETED) Color.Gray else Color.Red,
         )
 
-        val averageRating = if (campsite != null && campsite.ratingCount > 0) {
-            "%.1f".format(campsite.ratingSum.toDouble() / campsite.ratingCount)
+        val averageRating = if (reservation.campsite.ratingCount > 0) {
+            "%.1f".format(reservation.campsite.ratingSum.toDouble() / reservation.campsite.ratingCount)
         } else {
             "0.0"
         }
