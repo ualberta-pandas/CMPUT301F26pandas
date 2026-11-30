@@ -84,7 +84,7 @@ fun CampsiteDetailsCard(
         val averageRating = if (campsite.ratingCount > 0) {
             "%.1f".format(campsite.ratingSum.toDouble() / campsite.ratingCount)
         } else {
-            "0.0"
+            "No Rating"
         }
 
         Text(
