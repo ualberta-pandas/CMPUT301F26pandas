@@ -25,18 +25,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.core.content.IntentCompat
-import com.example.campsiteapp.controller.BookingAvailability
 import com.example.campsiteapp.controller.EntrantOfferController
 import com.example.campsiteapp.data.DeviceIDs
 import com.example.campsiteapp.model.Lottery
 import com.example.campsiteapp.model.Reservation
 import com.example.campsiteapp.ui.theme.CampsiteAppTheme
-import com.example.campsiteapp.view.components.CampsiteDetailsCard
+import com.example.campsiteapp.view.components.cards.CampsiteDetailsCard
 import com.example.campsiteapp.view.components.DateRangeDialog
 import com.example.campsiteapp.view.components.EntrantScreenHeader
 import com.example.campsiteapp.view.components.GuestCountDialog
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
+
+import com.example.campsiteapp.model.Campsite
 
 private val pill = RoundedCornerShape(50)
 
@@ -48,33 +49,30 @@ class EntrantOfferScreen : ComponentActivity() {
         // TODO: get these from your controllers / intent
         val lottery = IntentCompat.getSerializableExtra(intent, "lottery", Lottery::class.java)
             ?: error("EntrantOfferScreen needs a lottery extra")
+
+        val campsite = IntentCompat.getSerializableExtra(intent, "campsite", Campsite::class.java)
+            ?: error("EntrantOfferScreen needs a campsite extra")
+
         val hasOffer = intent.getBooleanExtra("hasOffer", false)
+
 
         setContent {
             val context = LocalContext.current
             val deviceId by produceState(initialValue = "") {
                 value = DeviceIDs(context).fetchDeviceId() ?: ""
             }
-            var bookedDays by remember { mutableStateOf(emptySet<String>()) }
-            LaunchedEffect(deviceId) {
-                if (deviceId.isNotEmpty() && hasOffer) {
-                    EntrantOfferController.loadBookedDays(lottery, deviceId) { bookedDays = it }
-                }
-            }
 
             CampsiteAppTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     if (deviceId.isNotEmpty()) EntrantOfferView(
                         lottery = lottery,
+                        campsite = campsite,
                         hasOffer = hasOffer,
                         deviceId = deviceId,
-                        bookedDays = bookedDays,
 
-                        acceptUserOffer = {deviceId, lottery, startDate, endDate ->
-                            EntrantOfferController.entrantAcceptOfferHandler(deviceId, lottery, startDate, endDate)
+                        acceptUserOffer = { deviceId, lottery, campsite, startDate, endDate ->
+                            EntrantOfferController.entrantAcceptOfferHandler(deviceId, lottery, campsite, startDate, endDate) },
 
-                            // TODO: Controller here to accept the user offer
-                        },
 
                         rejectUserOffer = {deviceId, lottery ->
                             EntrantOfferController.entrantRejectOfferHandler(deviceId, lottery)
@@ -98,15 +96,15 @@ class EntrantOfferScreen : ComponentActivity() {
 fun EntrantOfferView(
     context: Activity,
     lottery: Lottery,
+    campsite: Campsite,
     hasOffer: Boolean,
     deviceId: String,
 
-    acceptUserOffer: (deviceId: String, lottery: Lottery, startDate: String, endDate: String) -> Reservation,
+    acceptUserOffer: (deviceId: String, lottery: Lottery, campsite: Campsite, startDate: String, endDate: String) -> Reservation,
     rejectUserOffer: (deviceId: String, lottery: Lottery) -> Unit,
     downloadUserOffer: (deviceId: String, reservation: Reservation) -> Unit,
 
-    modifier: Modifier = Modifier,
-    bookedDays: Set<String> = emptySet(),
+    modifier: Modifier = Modifier
 ) {
 
     val offerAccepted = remember { mutableStateOf(false) }
@@ -136,7 +134,8 @@ fun EntrantOfferView(
             lottery = lottery,
             ExitHandler = {
                 context.finish()
-            }
+            },
+            campsite
         )
 
         val reservation = remember { mutableStateOf<Reservation?>(null) }
@@ -154,7 +153,7 @@ fun EntrantOfferView(
                 var selectedDates by remember { mutableStateOf("Select Dates") }
                 var selectedCount by remember { mutableIntStateOf(0)}
 
-                val maxCount: Int = lottery.campsite.occupancy.toInt()
+                val maxCount: Int = campsite.occupancy.toInt()
 
                 Text(
                     text = selectedDates,
@@ -168,11 +167,9 @@ fun EntrantOfferView(
                 )
 
                 if (showPicker) {
-                    val (startLimit, endLimit) = BookingAvailability.bookableRange(lottery)
                     DateRangeDialog(
-                        startLimit = startLimit,
-                        endLimit = endLimit,
-                        bookedDays = bookedDays,
+                        startLimit = campsite.startDate,
+                        endLimit = campsite.endDate,
                         onDismiss = { showPicker = false },
                         onConfirm = { start, end ->
                             startDate = start
@@ -208,7 +205,7 @@ fun EntrantOfferView(
                 }
             }
 
-            AcceptRejectOffer(lottery, acceptUserOffer, rejectUserOffer,
+            AcceptRejectOffer(lottery, campsite, acceptUserOffer, rejectUserOffer,
                 offerAccepted = offerAccepted,
                 offerRejected = offerRejected,
                 deviceId = deviceId,
@@ -240,7 +237,8 @@ fun EntrantOfferView(
 @Composable
 fun AcceptRejectOffer(
     lottery: Lottery,
-    acceptUserOffer: (deviceId: String, lottery: Lottery, startDate: String, endDate: String) -> Reservation,
+    campsite: Campsite,
+    acceptUserOffer: (deviceId: String, lottery: Lottery, campsite: Campsite, startDate: String, endDate: String) -> Reservation,
     rejectUserOffer: (String, Lottery) -> Unit,
     offerAccepted: MutableState<Boolean>,
     offerRejected: MutableState<Boolean>,
@@ -276,6 +274,9 @@ fun AcceptRejectOffer(
             onClick = {
                 reviewRulesPopup()
                 acceptClicked = true
+                offerAccepted.value = true
+                offerRejected.value = false
+                reservation.value = acceptUserOffer(deviceId, lottery, campsite, startDate, endDate)
             },
             shape = pill,
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB5C7BE)),

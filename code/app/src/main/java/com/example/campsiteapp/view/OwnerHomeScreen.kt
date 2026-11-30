@@ -13,21 +13,26 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SecondaryTabRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -36,6 +41,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.produceState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import com.example.campsiteapp.controller.LotteryController
 import com.example.campsiteapp.controller.OwnerReservationsController
@@ -68,18 +74,24 @@ fun OwnerHomeScreen(
     Log.d("CHECK", "deviceId=[$deviceId] campsites=${campsitesDatabase.campsites.size} lotteries=${lotteryDatabase.lotteries.size}")
 
       Column(modifier = Modifier.fillMaxSize().systemBarsPadding()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center
-        ) {
-            Button(
-                onClick = {
-                    onBack()
-                }
-            ) { Text("<-") }
-            Text(text = "My Campsites")
-
-        }
+          // Inside OwnerHomeScreen:
+          Row(
+              modifier = Modifier
+                  .fillMaxWidth()
+                  .padding(horizontal = 16.dp, vertical = 8.dp),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically
+          ) {
+              Button(onClick = onBack) {
+                  Text("<-")
+              }
+              Text(
+                  text = "My Campsites",
+                  style = MaterialTheme.typography.titleLarge,
+                  fontWeight = FontWeight.Bold
+              )
+              NotificationBellButton(deviceId)
+          }
 
         SecondaryTabRow(
             selectedTabIndex = selectedIndex,
@@ -120,7 +132,11 @@ fun OwnerHomeScreen(
 
             // Owners only see and run lotteries for their own campsites.
             1 -> if (deviceId.isNotEmpty()) LotteryOwnerScreen().LotteryList(
-                lotteries = lotteryDatabase.lotteries.filter { it.campsite.ownerId == deviceId },
+                lotteries = lotteryDatabase.lotteries.filter { l ->
+                    l.ownerId == deviceId || l.campsiteIds.any { id ->
+                        campsitesDatabase.campsites.any { it.id == id && it.ownerId == deviceId }
+                    }
+                },
                 campsites = campsitesDatabase.campsites.filter { it.ownerId == deviceId },
                 onCreateLottery = { lotteryController.createLottery(it) },
                 onUpdateLottery = { lotteryController.updateLottery(it) }
@@ -134,6 +150,38 @@ fun OwnerHomeScreen(
 
         }
 }}
+
+
+
+@Composable
+fun NotificationBellButton(deviceId: String) {
+    var showDialog by remember { mutableStateOf(false) }
+
+    IconButton(onClick = { showDialog = true }) {
+        Icon(
+            imageVector = Icons.Default.Notifications,
+            contentDescription = "Notifications"
+        )
+    }
+
+    if (showDialog) {
+        AlertDialog(
+            onDismissRequest = { showDialog = false },
+            title = { Text("Notifications") },
+            text = {
+                // Constrain height so the LazyColumn scrolls cleanly inside the dialog
+                Surface(modifier = Modifier.heightIn(max = 400.dp)) {
+                    OwnerNotificationsList(deviceId = deviceId)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showDialog = false }) {
+                    Text("Close")
+                }
+            }
+        )
+    }
+}
 
 
 

@@ -2,6 +2,7 @@ package com.example.campsiteapp.controller
 
 import com.example.campsiteapp.data.LotteryDatabase
 import com.example.campsiteapp.model.Lottery
+import com.example.campsiteapp.model.Winner
 import com.google.firebase.Firebase
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.firestore
@@ -27,7 +28,8 @@ object PoolingSystem {
         query.get().addOnSuccessListener { result ->
             for (doc in result){
                 val lottery = doc.toObject(Lottery::class.java).copy(id = doc.id)
-                if (lottery.winners.isNotEmpty() || lottery.waitlist.isEmpty()) continue
+                lottery.winners.removeAll { it.winnerId.isBlank() }
+                if (lottery.winners.isNotEmpty() || lottery.waitlist.none { it.isNotBlank() }) continue
 
                 drawnLotteries.add(lottery) // Might help when it comes to debugging
 
@@ -47,15 +49,21 @@ object PoolingSystem {
         when it returns a list of lotteries that are past their due date
     **/
     fun drawLotteryWinner(lottery: Lottery){
-        val lotteryWaitlist = lottery.waitlist.filter { it.isNotBlank() }.toMutableList()
+        val lotteryWaitlist = lottery.waitlist
+            .filter { id -> id.isNotBlank() && lottery.winners.none { it.winnerId == id } }
+            .toMutableList()
 
         if (lotteryWaitlist.isNotEmpty()) {
             val randomDeviceId: String = lotteryWaitlist.random()
-            lottery.winners.add(randomDeviceId)
+            lottery.winners.add(
+                Winner(
+                    winnerId = randomDeviceId,
+                    campsiteId = lottery.campsiteIds.singleOrNull() ?: ""  // multi lottery: winner chooses later
+                )
+            )
             lotteryWaitlist.remove(randomDeviceId)
-
         } else {
-            lottery.winners.add("NullPerson")
+            lottery.winners.add(Winner(winnerId = "NullPerson"))
         }
     }
 }
