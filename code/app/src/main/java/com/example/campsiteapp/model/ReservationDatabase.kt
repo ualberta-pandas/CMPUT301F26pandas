@@ -51,4 +51,17 @@ class ReservationDatabase {
         reservationsRef.document(id).delete()
     }
 
+    /** Fetches the accepted reservations made from lottery [lotteryId] and passes them to [onResult]. */
+    fun getAcceptedForLottery(lotteryId: String, onResult: (List<Reservation>) -> Unit) {
+        reservationsRef
+            .whereEqualTo("lotteryId", lotteryId)
+            .whereEqualTo("status", ReservationStatus.ACCEPTED.name)
+            .get()
+            .addOnSuccessListener { result ->
+                onResult(result.documents.mapNotNull { doc ->
+                    doc.toObject(Reservation::class.java)?.copy(id = doc.id)
+                })
+            }
+    }
+
 }
