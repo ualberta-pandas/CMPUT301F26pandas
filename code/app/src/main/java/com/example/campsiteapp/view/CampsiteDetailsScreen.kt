@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -19,6 +20,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -28,11 +30,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.IntentCompat
 import com.example.campsiteapp.controller.EntrantCampsiteController.toggleSearchResultsScreen
 import com.example.campsiteapp.model.Campsite
+import com.example.campsiteapp.model.CampsiteReview
+import com.example.campsiteapp.controller.ReviewController
+import com.example.campsiteapp.view.components.ReviewsDialog
 import com.example.campsiteapp.model.Lottery
 import com.example.campsiteapp.ui.theme.CampsiteAppTheme
 
@@ -66,12 +72,20 @@ class CampsiteDetailsScreen : ComponentActivity() {
             val deviceId by produceState(initialValue = "") {
                 value = DeviceIDs(context).fetchDeviceId() ?: ""
             }
+            // Live list of this campsite's reviews (US 01.13.02).
+            var reviews by remember { mutableStateOf(emptyList<CampsiteReview>()) }
+            DisposableEffect(campsite.id) {
+                val listener = if (campsite.id.isBlank()) null
+                    else ReviewController.listenToReviews(campsite.id) { reviews = it }
+                onDispose { listener?.remove() }
+            }
 
             CampsiteAppTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     if (deviceId.isNotEmpty()) CampsiteView(
                         campsiteSelection = campsite,
                         lottery = lottery,
+                        reviews = reviews,
                         userOnWaitlist = {
                             verifyUserOnWaitlist(lottery, deviceId)
                         },
@@ -110,10 +124,12 @@ fun CampsiteView(
     updateByUserSearch: (search: Quad<String, String, String, String>) -> Unit,
     context: Activity,
 
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    reviews: List<CampsiteReview> = emptyList(),
 ) {
 
     var onWaitlist by remember { mutableStateOf(userOnWaitlist()) }
+    var showReviews by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier.fillMaxSize()
@@ -145,6 +161,20 @@ fun CampsiteView(
                     .border(1.dp, Color.Black, pill)
                     .padding(horizontal = 12.dp, vertical = 4.dp)
             )
+            Text(
+                text = ReviewController.averageStars(reviews)
+                    ?.let { "★ $it · Reviews (${reviews.size})" } ?: "Reviews (0)",
+                maxLines = 1,
+                modifier = Modifier
+                    .testTag("reviewsButton")
+                    .padding(top = 6.dp)
+                    .border(1.dp, Color.Black, pill)
+                    .clickable { showReviews = true }
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
+            )
+            if (showReviews) {
+                ReviewsDialog(campsiteSelection.name, reviews, onDismiss = { showReviews = false })
+            }
 
 
             Button(

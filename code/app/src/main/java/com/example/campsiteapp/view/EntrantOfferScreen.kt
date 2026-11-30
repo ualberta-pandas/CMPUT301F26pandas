@@ -10,7 +10,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material3.*
@@ -23,6 +25,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Popup
 import androidx.core.content.IntentCompat
 import com.example.campsiteapp.controller.BookingAvailability
 import com.example.campsiteapp.controller.EntrantOfferController
@@ -34,6 +37,8 @@ import com.example.campsiteapp.view.components.cards.CampsiteDetailsCard
 import com.example.campsiteapp.view.components.DateRangeDialog
 import com.example.campsiteapp.view.components.EntrantScreenHeader
 import com.example.campsiteapp.view.components.GuestCountDialog
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 
 import com.example.campsiteapp.model.Campsite
 
@@ -125,6 +130,9 @@ fun EntrantOfferView(
     var startDate by remember { mutableStateOf("") }
     var endDate by remember { mutableStateOf("") }
     var selectedCount by remember { mutableIntStateOf(0) }
+
+    var showReviewRulesPopup by remember { mutableStateOf(false) }
+    var rulesReviewed by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier.fillMaxSize()
@@ -234,7 +242,25 @@ fun EntrantOfferView(
                 endDate = endDate,
                 guestCount = selectedCount,
                 canAccept = selectionError == null,
-                )
+                reviewRulesPopup = {
+                    showReviewRulesPopup = true
+                },
+                rulesReviewed = rulesReviewed
+            )
+        }
+
+        if (showReviewRulesPopup){
+            ReviewRulesPopup(
+                campsite.rules,
+                {
+                    rulesReviewed = true
+                    showReviewRulesPopup = false
+                },
+                {
+                    rulesReviewed = false
+                    showReviewRulesPopup = false
+                }
+            )
         }
 
         // After accepting, show what was booked (mockup: "Offer Accepted").
@@ -287,6 +313,8 @@ fun AcceptRejectOffer(
     deviceId: String,
     guestCount: Int = 0,
     canAccept: Boolean = true,
+    reviewRulesPopup: () -> Unit,
+    rulesReviewed: Boolean
 ){
     Row(
         modifier = Modifier
@@ -307,11 +335,12 @@ fun AcceptRejectOffer(
             .padding(horizontal= 16.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally)
     ) {
+
+        var acceptClicked by remember { mutableStateOf(false) }
         Button(
             onClick = {
-                offerAccepted.value = true
-                offerRejected.value = false
-                reservation.value = acceptUserOffer(deviceId, lottery, campsite, startDate, endDate, guestCount)
+                reviewRulesPopup()
+                acceptClicked = true
             },
             enabled = canAccept,
             shape = pill,
@@ -326,6 +355,11 @@ fun AcceptRejectOffer(
                 text = "Accept Offer",
                 fontSize = 16.sp
             )
+        }
+        if ( rulesReviewed && acceptClicked ){
+            offerAccepted.value = true
+            offerRejected.value = false
+            reservation.value = acceptUserOffer(deviceId, lottery, campsite, startDate, endDate, guestCount)
         }
 
         Button(
@@ -397,6 +431,97 @@ fun DownloadOffer(
             ) {
                 Icon(Icons.Outlined.Download, contentDescription = null)
                 Text("  download confirmation CSV", fontSize = 14.sp)
+            }
+        }
+    }
+}
+
+/**
+ * Displays popup prompting user confirmation
+ *
+ * Shows campsite rules and prompts user to confirm they have read them
+ * Has different behavior for clicking off (not confirming) and pressing the confirm button
+ *
+ * @param rules the rules of the associated campsite
+ * @param onConfirm callback for behavior upon confirming
+ * @param onDismiss callback for behavior upon clicking off
+ */
+@Composable
+fun ReviewRulesPopup(
+    rules: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+){
+    val modifier = Modifier
+    Box(
+        modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.3f))
+    )
+    Popup(
+        alignment = Alignment.Center,
+        //this does not confirm
+        onDismissRequest = {
+            onDismiss()
+        }
+    ) {
+        Box(
+            modifier
+                .padding(16.dp)
+                .fillMaxWidth()
+                .background(Color.White, shape = RoundedCornerShape(16.dp))
+        ) {
+            Column(
+                modifier
+                    .padding(16.dp)
+            ) {
+                Box(
+                    modifier
+                        .fillMaxWidth()
+                ) {
+                    Text(
+                        "Review Campsite Rules",
+                        modifier
+                            .padding(4.dp)
+                            .align(Alignment.Center)
+                    )
+                }
+
+                Row(
+                    modifier
+                        .fillMaxWidth()
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Box(
+                        modifier
+                            .heightIn(max = 200.dp)
+                            .verticalScroll(rememberScrollState())
+                            .padding(25.dp)
+                    ) {
+                        Text(
+                            rules
+                        )
+                    }
+                }
+                Row(
+                    modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    //confirm and close popup
+                    Button(
+                        onClick = {
+                            onConfirm()
+                        },
+                        modifier.padding(4.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color.DarkGray,
+                            contentColor = Color.White
+                        )
+                    ) {
+                        Text("I have read the campsite rules")
+                    }
+                }
             }
         }
     }
