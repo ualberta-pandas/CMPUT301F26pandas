@@ -59,12 +59,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
-
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.campsiteapp.controller.EntrantCampsiteController
 import com.example.campsiteapp.controller.EntrantOfferController
-
 import com.example.campsiteapp.view.PastReservationsView
 import com.example.campsiteapp.model.Campsite
 import com.example.campsiteapp.data.DeviceIDs
@@ -78,7 +76,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.campsiteapp.model.Reservation
 import com.example.campsiteapp.view.components.EntrantScreenHeader
-import com.example.campsiteapp.view.components.QrScannerButton
+import com.example.campsiteapp.view.components.QrScannerIconButton
 
 private val pill = RoundedCornerShape(50)
 
@@ -328,9 +326,7 @@ fun EntrantHomeScreenView(
                 )
             }
 
-            QrScannerButton(onCampsiteScanned = { id ->
-                Toast.makeText(context, "Scanned campsite: $id", Toast.LENGTH_LONG).show()
-            })
+            QrScannerIconButton()
         }
 
         Row(

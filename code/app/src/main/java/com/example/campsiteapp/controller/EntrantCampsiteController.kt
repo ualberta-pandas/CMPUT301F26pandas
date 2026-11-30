@@ -77,12 +77,29 @@ object EntrantCampsiteController {
 
     fun toggleCampsiteDetailsByCampsiteId(context: Context, campsiteId: String): Boolean {
         val listing = getListingFor(campsiteId) ?: return false
-
-        val intent = Intent(context, CampsiteDetailsScreen::class.java)
-        intent.putExtra("campsite", listing.campsite)
-        listing.lottery?.let { intent.putExtra("lottery", it) }
-        context.startActivity(intent)
+        startCampsiteDetails(context, listing.campsite, listing.lottery)
         return true
+    }
+
+    fun openScannedCampsite(context: Context, campsiteId: String, onNotFound:
+        () -> Unit) {
+        campsiteDB.getCampsite(campsiteId) { campsite ->
+            if (campsite == null) {
+                onNotFound()
+            } else {
+                val lottery = lotteryToShow(campsite, lotteries,
+                    LocalDate.now().toString())
+                startCampsiteDetails(context, campsite, lottery)
+            }
+        }
+    }
+
+    private fun startCampsiteDetails(context: Context, campsite: Campsite,
+                                     lottery: Lottery?) {
+        val intent = Intent(context, CampsiteDetailsScreen::class.java)
+        intent.putExtra("campsite", campsite)
+        lottery?.let { intent.putExtra("lottery", it) }
+        context.startActivity(intent)
     }
 
     fun getLotteriesById(deviceId: String): List<Lottery>{
