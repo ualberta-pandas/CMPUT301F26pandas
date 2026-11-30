@@ -34,6 +34,7 @@ class EntrantHomeScreenViewTest {
                 context = rule.activity,
                 openEntrantOfferScreen = { _, _ -> },
                 openReservationDetailsScreen = {},
+                openMessages = {},
                 openPastReservationsScreen = onPastReservations
             )
         }
