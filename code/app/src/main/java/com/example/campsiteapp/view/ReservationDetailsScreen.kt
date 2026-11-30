@@ -3,8 +3,7 @@
  * (US 01.04.03). After cancelling, the entrant can download a cancellation CSV and gets
  * a phone notification if they have notifications on (US 01.07.02).
  *
- * Outstanding issues:
- * - The campsite shown comes from the lottery, because reservations don't store their campsite.
+ * The campsite shown is the reservation's own, or looked up by its campsiteId.
  */
 package com.example.campsiteapp.view
 
@@ -55,11 +54,12 @@ import com.example.campsiteapp.controller.EntrantCampsiteController
 import com.example.campsiteapp.controller.EntrantCampsiteController.toggleChatScreen
 import com.example.campsiteapp.controller.ReservationCancellation
 import com.example.campsiteapp.helper.ReservationNotifications
+import com.example.campsiteapp.model.Campsite
 import com.example.campsiteapp.model.Lottery
 import com.example.campsiteapp.model.Reservation
 import com.example.campsiteapp.model.ReservationStatus
 import com.example.campsiteapp.ui.theme.CampsiteAppTheme
-import com.example.campsiteapp.view.components.CampsiteDetailsCard
+import com.example.campsiteapp.view.components.cards.CampsiteDetailsCard
 import com.example.campsiteapp.view.components.EntrantScreenHeader
 import kotlinx.coroutines.launch
 
@@ -71,6 +71,13 @@ private val pill = RoundedCornerShape(50)
 class ReservationDetailsScreen : ComponentActivity() {
     private lateinit var reservation: Reservation
     private lateinit var lottery: Lottery
+    private var campsite = Campsite()
+
+    /** The reservation's own campsite, or the one its campsiteId points to. */
+    private fun bookedCampsite(): Campsite =
+        reservation.campsite.takeIf { it.id.isNotBlank() || it.name.isNotBlank() }
+            ?: EntrantCampsiteController.getCampsiteById(reservation.campsiteId)
+            ?: Campsite()
 
     /** Asks for notification permission on Android 13+, then notifies if it was granted. */
     private val notificationPermission =
@@ -88,10 +95,13 @@ class ReservationDetailsScreen : ComponentActivity() {
             ?: return finish()
 
         setContent {
+            // Read during composition so it updates once the live campsite list has loaded.
+            campsite = bookedCampsite()
             CampsiteAppTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     ReservationDetailsView(
                         lottery = lottery,
+                        campsite = campsite,
                         reservation = reservation,
                         onCancel = {
                             val cancelled = EntrantCampsiteController.cancelReservation(reservation)
@@ -100,7 +110,7 @@ class ReservationDetailsScreen : ComponentActivity() {
                         },
                         onDownloadCsv = {
                             val saved = EntrantCampsiteController.downloadCancellationCsv(
-                                this, reservation.copy(status = ReservationStatus.CANCELLED), lottery.campsite
+                                this, reservation.copy(status = ReservationStatus.CANCELLED), campsite
                             )
                             Toast.makeText(
                                 this,
@@ -127,7 +137,7 @@ class ReservationDetailsScreen : ComponentActivity() {
 
     private fun notifyCancelled() {
         lifecycleScope.launch {
-            EntrantCampsiteController.notifyCancellation(applicationContext, reservation, lottery.campsite)
+            EntrantCampsiteController.notifyCancellation(applicationContext, reservation, campsite)
         }
     }
 }
@@ -136,7 +146,8 @@ class ReservationDetailsScreen : ComponentActivity() {
  * Details of a confirmed booking with a button to cancel it. After cancelling, shows a
  * "Cancelled" badge and a button to download the cancellation CSV.
  *
- * @param lottery lottery the booking was won from, whose campsite is shown.
+ * @param lottery lottery the booking was won from.
+ * @param campsite the booked campsite, shown in the card.
  * @param reservation the booking; decides whether it can still be cancelled.
  * @param onCancel called once the entrant confirms; returns true if the booking was cancelled.
  * @param onDownloadCsv called when the entrant taps "download cancellation CSV".
@@ -145,6 +156,7 @@ class ReservationDetailsScreen : ComponentActivity() {
 @Composable
 fun ReservationDetailsView(
     lottery: Lottery,
+    campsite: Campsite,
     reservation: Reservation,
     onCancel: () -> Boolean,
     onDownloadCsv: () -> Unit,
@@ -173,6 +185,7 @@ fun ReservationDetailsView(
             modifier = Modifier.weight(1f),
             lottery = lottery,
             ExitHandler = onBack,
+            campsite = campsite,
         )
 
         if (cancelled) {

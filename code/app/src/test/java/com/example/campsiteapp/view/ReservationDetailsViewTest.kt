@@ -31,7 +31,8 @@ class ReservationDetailsViewTest {
     @get:Rule
     val rule = createAndroidComposeRule<ComponentActivity>()
 
-    private val lottery = Lottery(id = "L1", campsite = Campsite(name = "ABC Park"))
+    private val lottery = Lottery(id = "L1", campsiteIds = listOf("abc"))
+    private val campsite = Campsite(id = "abc", name = "ABC Park")
     private val nextMonth = LocalDate.now().plusMonths(1)
 
     private fun booking(start: LocalDate, status: ReservationStatus = ReservationStatus.ACCEPTED) = Reservation(
@@ -46,6 +47,7 @@ class ReservationDetailsViewTest {
         rule.setContent {
             ReservationDetailsView(
                 lottery = lottery,
+                campsite = campsite,
                 reservation = reservation,
                 onCancel = { cancels++; cancelSucceeds },
                 onDownloadCsv = { downloads++ },

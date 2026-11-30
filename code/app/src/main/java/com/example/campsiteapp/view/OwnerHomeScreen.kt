@@ -1,7 +1,9 @@
 package com.example.campsiteapp.view
 
 
+import android.content.Intent
 import android.os.Build
+import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -11,17 +13,26 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SecondaryTabRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -30,13 +41,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.produceState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import com.example.campsiteapp.controller.LotteryController
+import com.example.campsiteapp.controller.OwnerReservationsController
 import com.example.campsiteapp.data.CampsitesDatabase
 import com.example.campsiteapp.data.DeviceIDs
 import com.example.campsiteapp.data.LotteryDatabase
-import com.example.campsiteapp.model.Campsite
-import com.example.campsiteapp.view.OwnerCampsiteListScreen
+import com.example.campsiteapp.model.Owner
+import com.example.campsiteapp.model.ReservationDatabase
 
 
 @RequiresApi(Build.VERSION_CODES.O)
@@ -45,29 +58,40 @@ import com.example.campsiteapp.view.OwnerCampsiteListScreen
 fun OwnerHomeScreen(
     campsitesDatabase: CampsitesDatabase,
     lotteryDatabase: LotteryDatabase,
-    onBack: () -> Unit
+    reservationController: OwnerReservationsController,
+    onBack: () -> Unit,
+    deviceId: String
 ){
+
     val tabs = listOf("Manage", "Lottery", "Reservations")
     var selectedIndex by remember { mutableIntStateOf(0) }
     val lotteryController = remember(lotteryDatabase) { LotteryController(lotteryDatabase) }
 
     val context = LocalContext.current
-    val deviceId by produceState(initialValue = "") {
-        value = DeviceIDs(context).fetchDeviceId() ?: ""
-    }
 
-    Column(modifier = Modifier.fillMaxSize().systemBarsPadding()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center
-        ) {
-            Button(
-                onClick = {
+    Log.d("DEVICE", "deviceId=$deviceId")
 
-                }
-            ) { Text("<-") }
-            Text(text = "My Campsites")
-        }
+    Log.d("CHECK", "deviceId=[$deviceId] campsites=${campsitesDatabase.campsites.size} lotteries=${lotteryDatabase.lotteries.size}")
+
+      Column(modifier = Modifier.fillMaxSize().systemBarsPadding()) {
+          // Inside OwnerHomeScreen:
+          Row(
+              modifier = Modifier
+                  .fillMaxWidth()
+                  .padding(horizontal = 16.dp, vertical = 8.dp),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically
+          ) {
+              Button(onClick = onBack) {
+                  Text("<-")
+              }
+              Text(
+                  text = "My Campsites",
+                  style = MaterialTheme.typography.titleLarge,
+                  fontWeight = FontWeight.Bold
+              )
+              NotificationBellButton(deviceId)
+          }
 
         SecondaryTabRow(
             selectedTabIndex = selectedIndex,
@@ -97,23 +121,65 @@ fun OwnerHomeScreen(
         }
 
         when (selectedIndex) {
-            0 -> OwnerCampsiteListScreen().CampsitesList(
-                campsites = campsitesDatabase.campsites,
+            0 -> if (deviceId.isNotEmpty()) OwnerCampsiteListScreen().CampsitesList(
+                campsites = campsitesDatabase.campsites.filter { it.ownerId == deviceId },
                 onAddCampsite = { campsitesDatabase.addCampsite(it) },
                 onEditCampsite = { old, new ->
 
                     campsitesDatabase.updateCampsite(old, new)
 
                 })
+
             // Owners only see and run lotteries for their own campsites.
             1 -> if (deviceId.isNotEmpty()) LotteryOwnerScreen().LotteryList(
-                lotteries = lotteryDatabase.lotteries.filter { it.ownerId == deviceId },
+                lotteries = lotteryDatabase.lotteries.filter { l ->
+                    l.ownerId == deviceId || l.campsiteIds.any { id ->
+                        campsitesDatabase.campsites.any { it.id == id && it.ownerId == deviceId }
+                    }
+                },
                 campsites = campsitesDatabase.campsites.filter { it.ownerId == deviceId },
                 onCreateLottery = { lotteryController.createLottery(it) },
                 onUpdateLottery = { lotteryController.updateLottery(it) }
             )
-            // 2 -> ReservationsContent()
+            2 -> if (deviceId.isNotEmpty()) OwnerReservationsList().ReservationsList(
+                activeReservations = reservationController.getReservationsById(deviceId),
+                pasReservations = reservationController.getPastReservationsById(deviceId),
+                cancelledReservations = reservationController.getCancelledReservationsById(deviceId)
+            )
+
+
         }
+}}
+
+
+
+@Composable
+fun NotificationBellButton(deviceId: String) {
+    var showDialog by remember { mutableStateOf(false) }
+
+    IconButton(onClick = { showDialog = true }) {
+        Icon(
+            imageVector = Icons.Default.Notifications,
+            contentDescription = "Notifications"
+        )
+    }
+
+    if (showDialog) {
+        AlertDialog(
+            onDismissRequest = { showDialog = false },
+            title = { Text("Notifications") },
+            text = {
+                // Constrain height so the LazyColumn scrolls cleanly inside the dialog
+                Surface(modifier = Modifier.heightIn(max = 400.dp)) {
+                    OwnerNotificationsList(deviceId = deviceId)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showDialog = false }) {
+                    Text("Close")
+                }
+            }
+        )
     }
 }
 

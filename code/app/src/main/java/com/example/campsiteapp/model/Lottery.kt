@@ -18,7 +18,6 @@ data class Lottery(
     val id: String = "",
     val ownerId: String = "",
     val campsiteIds: List<String> = emptyList(),
-    var campsite: Campsite = Campsite(),
     var bookingStartDate: String = "",
     var bookingEndDate: String = "",
     var lotteryStartDate: String = "",
@@ -27,7 +26,7 @@ data class Lottery(
     var waitlistMax: Int = 0, //0 means unlimited
     var waitlist: ArrayList<String> = ArrayList(),
     var status: String = "",
-    var winners: ArrayList<String> = ArrayList()
+    var winners: ArrayList<Winner> = ArrayList()
 ) : java.io.Serializable {
 
     fun isFull(): Boolean {

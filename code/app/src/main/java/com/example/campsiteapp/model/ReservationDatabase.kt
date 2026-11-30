@@ -35,10 +35,12 @@ class ReservationDatabase {
         val document = reservationsRef.document()
         document.set(
             mapOf(
+                "campsiteId" to reservation.campsiteId,
                 "entrantId" to reservation.entrantId,
                 "lotteryId" to reservation.lotteryId,
                 "startDate" to reservation.startDate,
                 "endDate" to reservation.endDate,
+                "campsite" to reservation.campsite,
                 "status" to reservation.status,
                 "guestCount" to reservation.guestCount
             )

@@ -1,4 +1,4 @@
-package com.example.campsiteapp.view.components
+package com.example.campsiteapp.view.components.cards
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.campsiteapp.model.Campsite
 import com.example.campsiteapp.model.Lottery
 
 
@@ -32,9 +33,9 @@ private val pill = RoundedCornerShape(50)
 fun CampsiteDetailsCard(
     modifier: Modifier,
     lottery: Lottery,
-    ExitHandler: () -> Unit
+    ExitHandler: () -> Unit,
+    campsite: Campsite
 ){
-    val campsite = lottery.campsite
     Column(modifier = modifier) {
         Row(
             modifier = Modifier
@@ -80,13 +81,19 @@ fun CampsiteDetailsCard(
             )
         }
 
+        val averageRating = if (campsite.ratingCount > 0) {
+            "%.1f".format(campsite.ratingSum.toDouble() / campsite.ratingCount)
+        } else {
+            "No Rating"
+        }
+
         Text(
             text = """
-                    ${campsite.name}
-                    ${campsite.location}
-                    ${campsite.occupancy} people maximum occupancy
-                    ${campsite.rating}/5 ★
-                """.trimIndent(),
+                ${campsite.name}
+                ${campsite.location}
+                ${campsite.occupancy} people maximum occupancy
+                $averageRating/5 ★
+            """.trimIndent(),
             fontSize = 12.sp,
 
             modifier = Modifier

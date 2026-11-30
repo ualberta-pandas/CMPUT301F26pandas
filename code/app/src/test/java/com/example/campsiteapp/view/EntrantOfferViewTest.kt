@@ -15,6 +15,7 @@ import com.example.campsiteapp.model.Campsite
 import junit.framework.TestCase.assertEquals
 
 import com.example.campsiteapp.model.Lottery
+import com.example.campsiteapp.model.Winner
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,9 +36,10 @@ class EntrantOfferViewTest {
             EntrantOfferView(
                 context = rule.activity,
                 lottery = lottery, // build it like your commented-out preview
+                campsite = campsite,
                 hasOffer = true,
                 deviceId = "abc123",
-                acceptUserOffer = { _, _, _, _, _ -> error("not used") },
+                acceptUserOffer = { _, _, _, _, _, _ -> error("not used") },
                 rejectUserOffer = { id, _ -> rejectedDeviceId = id },
                 downloadUserOffer = { _, _ -> }
             )
@@ -51,12 +53,14 @@ class EntrantOfferViewTest {
 
     // ---- US 01.04.02: choosing dates and guest count before accepting ----
 
+    private val openCampsite = Campsite(id = "abc", name = "ABC Park", occupancy = 4.0)
+
     private val openLottery = Lottery(
         id = "lottery2",
-        campsite = Campsite(name = "ABC Park", occupancy = 4.0),
+        campsiteIds = listOf("abc"),
         bookingStartDate = "2026-10-05",
         bookingEndDate = "2026-10-20",
-        winners = arrayListOf("abc123")
+        winners = arrayListOf(Winner(winnerId = "abc123", campsiteId = "abc"))
     )
 
     private var accepted: List<Any>? = null
@@ -67,10 +71,11 @@ class EntrantOfferViewTest {
             EntrantOfferView(
                 context = rule.activity,
                 lottery = lottery,
+                campsite = openCampsite,
                 hasOffer = true,
                 deviceId = "abc123",
-                acceptUserOffer = { id, l, start, end, guests ->
-                    accepted = listOf(id, l.id, start, end, guests)
+                acceptUserOffer = { id, l, c, start, end, guests ->
+                    accepted = listOf(id, l.id, c.id, start, end, guests)
                     com.example.campsiteapp.model.Reservation(entrantId = id, startDate = start, endDate = end, guestCount = guests)
                 },
                 rejectUserOffer = { _, _ -> },
@@ -114,7 +119,7 @@ class EntrantOfferViewTest {
         rule.onNodeWithContentDescription("More").performClick()
         rule.onNodeWithTag("acceptOfferButton").assertIsEnabled().performClick()
 
-        assertEquals(listOf("abc123", "lottery2", "2026-10-06", "2026-10-08", 2), accepted)
+        assertEquals(listOf("abc123", "lottery2", "abc", "2026-10-06", "2026-10-08", 2), accepted)
         rule.onNodeWithText("Offer Accepted").assertIsDisplayed()
         rule.onNodeWithText("2 Guests").assertIsDisplayed()
 
@@ -150,14 +155,12 @@ class EntrantOfferViewTest {
         rules = "No loud music after 10pm",
         image = "",
         status = "open",
-        rating = 4.4,
         address = "6702 280 Bays Drive"
     )
 
     private val lottery = Lottery(
         id = "lottery1",
         campsiteIds = listOf("1"),
-        campsite = campsite,
         bookingStartDate = "2026-10-31",
         bookingEndDate = "2026-11-07",
         lotteryStartDate = "2026-09-22",
@@ -166,6 +169,6 @@ class EntrantOfferViewTest {
         waitlistMax = 50,
         waitlist = arrayListOf("abc123", "xyz789"),
         status = "open",
-        winners = arrayListOf("abc123")
+        winners = arrayListOf(Winner(winnerId = "abc123", campsiteId = "1"))
     )
 }

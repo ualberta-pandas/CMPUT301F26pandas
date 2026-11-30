@@ -2,7 +2,7 @@
  * Root of the admin screens: the admin menu and navigation between screens.
  *
  * Outstanding issues:
- * - The notification and message logs are not implemented yet.
+ * - The notification log is not implemented yet.
  */
 package com.example.campsiteapp.view
 
@@ -29,6 +29,7 @@ import com.example.campsiteapp.data.CampsitesDatabase
 import com.example.campsiteapp.R
 import com.example.campsiteapp.controller.CampsiteAdminController
 import com.example.campsiteapp.controller.ImageAdminController
+import com.example.campsiteapp.controller.MessageAdminController
 import com.example.campsiteapp.controller.ProfileAdminController
 import com.example.campsiteapp.view.components.ScreenScaffold
 
@@ -37,6 +38,7 @@ private sealed interface Destination {
     data object Campsites : Destination
     data object Profiles : Destination
     data object Images : Destination
+    data object MessageLogs : Destination
     data class Profile(val deviceId: String) : Destination
 }
 
@@ -58,6 +60,7 @@ fun AdminApp(
     val campsiteAdminController = remember { CampsiteAdminController(campsitesDatabase) }
     val profileAdminController = remember { ProfileAdminController(campsitesDatabase) }
     val imageAdminController = remember { ImageAdminController() }
+    val messageAdminController = remember { MessageAdminController() }
     var backStack by remember { mutableStateOf(listOf<Destination>(Destination.Menu)) }
     val navigate = { destination: Destination -> backStack = backStack + destination }
     val goBack = { backStack = backStack.dropLast(1) }
@@ -73,6 +76,7 @@ fun AdminApp(
             onBrowseCampsites = { navigate(Destination.Campsites) },
             onBrowseProfiles = { navigate(Destination.Profiles) },
             onBrowseImages = { navigate(Destination.Images) },
+            onBrowseMessageLogs = { navigate(Destination.MessageLogs) },
             onUseAsEntrant = onUseAsEntrant,
             onUseAsOwner = onUseAsOwner,
             onBack = onBack,
@@ -82,6 +86,11 @@ fun AdminApp(
             campsites = campsiteAdminController.campsites,
             onRemoveCampsite = { campsiteAdminController.removeCampsite(it.id, showRemoveFailed) },
             onBack = goBack,
+            ratings = campsiteAdminController.ratings,
+            profiles = profileAdminController.profiles,
+            onShowRatings = { campsiteAdminController.showRatings(it.id) },
+            onHideRatings = campsiteAdminController::hideRatings,
+            onRemoveRating = { campsite, rating -> campsiteAdminController.removeRating(campsite.id, rating, showRemoveFailed) },
         )
 
         Destination.Profiles -> AdminProfileListScreen(
@@ -95,6 +104,16 @@ fun AdminApp(
             profiles = profileAdminController.profiles,
             onUploaderClick = { navigate(Destination.Profile(it.deviceId)) },
             onRemoveImage = { imageAdminController.removeImage(it, showRemoveFailed) },
+            onBack = goBack,
+        )
+
+        Destination.MessageLogs -> AdminMessageLogScreen(
+            chats = messageAdminController.chats,
+            profiles = profileAdminController.profiles,
+            messages = messageAdminController.messages,
+            onOpenChat = messageAdminController::openChat,
+            onCloseChat = messageAdminController::closeChat,
+            onSenderClick = { navigate(Destination.Profile(it.deviceId)) },
             onBack = goBack,
         )
 
@@ -126,6 +145,7 @@ private fun AdminMenu(
     onBrowseCampsites: () -> Unit,
     onBrowseProfiles: () -> Unit,
     onBrowseImages: () -> Unit,
+    onBrowseMessageLogs: () -> Unit,
     onUseAsEntrant: () -> Unit,
     onUseAsOwner: () -> Unit,
     onBack: () -> Unit,
@@ -135,6 +155,7 @@ private fun AdminMenu(
             MenuItem(stringResource(R.string.browse_campsites), "browseCampsites", onBrowseCampsites)
             MenuItem(stringResource(R.string.browse_profiles), "browseProfiles", onBrowseProfiles)
             MenuItem(stringResource(R.string.browse_images), "browseImages", onBrowseImages)
+            MenuItem(stringResource(R.string.message_logs_title), "browseMessageLogs", onBrowseMessageLogs)
             MenuItem(stringResource(R.string.use_as_entrant), "useAsEntrant", onUseAsEntrant)
             MenuItem(stringResource(R.string.use_as_owner), "useAsOwner", onUseAsOwner)
         }

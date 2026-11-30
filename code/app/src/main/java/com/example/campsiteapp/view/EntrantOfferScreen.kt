@@ -30,10 +30,12 @@ import com.example.campsiteapp.data.DeviceIDs
 import com.example.campsiteapp.model.Lottery
 import com.example.campsiteapp.model.Reservation
 import com.example.campsiteapp.ui.theme.CampsiteAppTheme
-import com.example.campsiteapp.view.components.CampsiteDetailsCard
+import com.example.campsiteapp.view.components.cards.CampsiteDetailsCard
 import com.example.campsiteapp.view.components.DateRangeDialog
 import com.example.campsiteapp.view.components.EntrantScreenHeader
 import com.example.campsiteapp.view.components.GuestCountDialog
+
+import com.example.campsiteapp.model.Campsite
 
 private val pill = RoundedCornerShape(50)
 
@@ -45,7 +47,12 @@ class EntrantOfferScreen : ComponentActivity() {
         // TODO: get these from your controllers / intent
         val lottery = IntentCompat.getSerializableExtra(intent, "lottery", Lottery::class.java)
             ?: error("EntrantOfferScreen needs a lottery extra")
+
+        val campsite = IntentCompat.getSerializableExtra(intent, "campsite", Campsite::class.java)
+            ?: error("EntrantOfferScreen needs a campsite extra")
+
         val hasOffer = intent.getBooleanExtra("hasOffer", false)
+
 
         setContent {
             val context = LocalContext.current
@@ -55,7 +62,7 @@ class EntrantOfferScreen : ComponentActivity() {
             var bookedDays by remember { mutableStateOf(emptySet<String>()) }
             LaunchedEffect(deviceId) {
                 if (deviceId.isNotEmpty() && hasOffer) {
-                    EntrantOfferController.loadBookedDays(lottery, deviceId) { bookedDays = it }
+                    EntrantOfferController.loadBookedDays(lottery, campsite, deviceId) { bookedDays = it }
                 }
             }
 
@@ -63,15 +70,15 @@ class EntrantOfferScreen : ComponentActivity() {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     if (deviceId.isNotEmpty()) EntrantOfferView(
                         lottery = lottery,
+                        campsite = campsite,
                         hasOffer = hasOffer,
                         deviceId = deviceId,
+
                         bookedDays = bookedDays,
-
-                        acceptUserOffer = {deviceId, lottery, startDate, endDate, guestCount ->
-                            EntrantOfferController.entrantAcceptOfferHandler(deviceId, lottery, startDate, endDate, guestCount)
-
-                            // TODO: Controller here to accept the user offer
+                        acceptUserOffer = { deviceId, lottery, campsite, startDate, endDate, guestCount ->
+                            EntrantOfferController.entrantAcceptOfferHandler(deviceId, lottery, campsite, startDate, endDate, guestCount)
                         },
+
 
                         rejectUserOffer = {deviceId, lottery ->
                             EntrantOfferController.entrantRejectOfferHandler(deviceId, lottery)
@@ -100,10 +107,11 @@ class EntrantOfferScreen : ComponentActivity() {
 fun EntrantOfferView(
     context: Activity,
     lottery: Lottery,
+    campsite: Campsite,
     hasOffer: Boolean,
     deviceId: String,
 
-    acceptUserOffer: (deviceId: String, lottery: Lottery, startDate: String, endDate: String, guestCount: Int) -> Reservation,
+    acceptUserOffer: (deviceId: String, lottery: Lottery, campsite: Campsite, startDate: String, endDate: String, guestCount: Int) -> Reservation,
     rejectUserOffer: (deviceId: String, lottery: Lottery) -> Unit,
     downloadUserOffer: (deviceId: String, reservation: Reservation) -> Unit,
 
@@ -136,7 +144,8 @@ fun EntrantOfferView(
             lottery = lottery,
             ExitHandler = {
                 context.finish()
-            }
+            },
+            campsite
         )
 
         val reservation = remember { mutableStateOf<Reservation?>(null) }
@@ -154,7 +163,7 @@ fun EntrantOfferView(
                 var selectedDates by remember { mutableStateOf("Select Dates") }
 
                 // A campsite without an occupancy set shouldn't cap guests at 0.
-                val maxCount: Int = lottery.campsite.occupancy.toInt().takeIf { it > 0 } ?: Int.MAX_VALUE
+                val maxCount: Int = campsite.occupancy.toInt().takeIf { it > 0 } ?: Int.MAX_VALUE
 
                 Text(
                     text = selectedDates,
@@ -168,7 +177,7 @@ fun EntrantOfferView(
                 )
 
                 if (showPicker) {
-                    val (startLimit, endLimit) = BookingAvailability.bookableRange(lottery)
+                    val (startLimit, endLimit) = BookingAvailability.bookableRange(lottery, campsite)
                     DateRangeDialog(
                         startLimit = startLimit,
                         endLimit = endLimit,
@@ -204,7 +213,7 @@ fun EntrantOfferView(
             }
 
             val selectionError = BookingAvailability.offerSelectionError(
-                startDate, endDate, selectedCount, lottery, bookedDays
+                startDate, endDate, selectedCount, lottery, campsite, bookedDays
             )
             if (selectionError != null) {
                 Text(
@@ -216,7 +225,7 @@ fun EntrantOfferView(
                 )
             }
 
-            AcceptRejectOffer(lottery, acceptUserOffer, rejectUserOffer,
+            AcceptRejectOffer(lottery, campsite, acceptUserOffer, rejectUserOffer,
                 offerAccepted = offerAccepted,
                 offerRejected = offerRejected,
                 deviceId = deviceId,
@@ -266,7 +275,8 @@ fun EntrantOfferView(
 @Composable
 fun AcceptRejectOffer(
     lottery: Lottery,
-    acceptUserOffer: (deviceId: String, lottery: Lottery, startDate: String, endDate: String, guestCount: Int) -> Reservation,
+    campsite: Campsite,
+    acceptUserOffer: (deviceId: String, lottery: Lottery, campsite: Campsite, startDate: String, endDate: String, guestCount: Int) -> Reservation,
     rejectUserOffer: (String, Lottery) -> Unit,
 
     offerAccepted: MutableState<Boolean>,
@@ -301,7 +311,7 @@ fun AcceptRejectOffer(
             onClick = {
                 offerAccepted.value = true
                 offerRejected.value = false
-                reservation.value = acceptUserOffer(deviceId, lottery, startDate, endDate, guestCount)
+                reservation.value = acceptUserOffer(deviceId, lottery, campsite, startDate, endDate, guestCount)
             },
             enabled = canAccept,
             shape = pill,
