@@ -10,9 +10,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -22,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -38,6 +43,7 @@ fun LotteryForm(
     campsites: List<Campsite>,
     onSave: (Lottery) -> String?,
     onClose: () -> Unit,
+    currentOwnerId: String = ""
 ) {
     var selectedIds by remember(initial) { mutableStateOf(initial?.campsiteIds?.toSet() ?: emptySet()) }
     var lotteryStart by remember(initial) { mutableStateOf(initial?.lotteryStartDate ?: "") }
@@ -47,6 +53,22 @@ fun LotteryForm(
     var winners by remember(initial) { mutableStateOf((initial?.numWinners ?: 1).toString()) }
     var capacity by remember(initial) { mutableStateOf(initial?.waitlistMax?.toString() ?: "")}
     var error by remember { mutableStateOf<String?>(null) }
+
+    val (myCampsites, otherCampsites) = remember(campsites, currentOwnerId) {
+        if (currentOwnerId.isBlank()) {
+            campsites to emptyList()
+        } else {
+            campsites.partition { it.ownerId == currentOwnerId }
+        }
+    }
+
+    //collapsed by default
+    var otherExpanded by remember(initial, otherCampsites) {
+        mutableStateOf(otherCampsites.any { it.id in (initial?.campsiteIds ?: emptyList()) })
+    }
+    val toggleCampsite: (String) -> Unit = { id ->
+        selectedIds = if (id in selectedIds) selectedIds - id else selectedIds + id
+    }
 
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -66,28 +88,59 @@ fun LotteryForm(
 
             Text(
                 if(campsites.isNotEmpty()) {
-                    "Campsites in this lottery"
+                    "Your Campsites"
                 } else {
                     "No Owned Campsites"
                 },
 
                 fontWeight = FontWeight.Bold
             )
-            campsites.forEach { campsite ->
+            myCampsites.forEach { campsite ->
+                CampsiteCheckboxRow(
+                    campsite = campsite,
+                    label = campsite.name,
+                    checked = campsite.id in selectedIds,
+                    onToggle = { toggleCampsite(campsite.id) }
+                )
+            }
+
+            if (otherCampsites.isNotEmpty()) {
+                val selectedOtherCount = otherCampsites.count { it.id in selectedIds }
+                val headerText = if (selectedOtherCount > 0) {
+                    "Other Owners' Campsites ($selectedOtherCount selected)"
+                } else {
+                    "Other Owners' Campsites (${otherCampsites.size})"
+                }
+
                 Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .testTag("campsiteCheckbox-${campsite.id}")
-                        .clickable {
-                            selectedIds = if(campsite.id in selectedIds) {
-                                selectedIds - campsite.id
-                            } else {
-                                selectedIds + campsite.id
-                            }
-                        }
+                        .testTag("otherCampsitesToggle")
+                        .clickable { otherExpanded = !otherExpanded }
+                        .padding(vertical = 4.dp)
                 ) {
-                    Checkbox(checked = campsite.id in selectedIds, onCheckedChange = null)
-                    Text(campsite.name, modifier = Modifier.padding(start = 8.dp))
+                    Text(
+                        text = headerText,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Icon(
+                        imageVector = if (otherExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                        contentDescription = if (otherExpanded) "Collapse other owners' campsites" else "Expand other owners' campsites"
+                    )
+                }
+
+                if (otherExpanded) {
+                    otherCampsites.forEach { campsite ->
+                        val ownerLabel = campsite.owner.ifBlank { "Other owner" }
+                        CampsiteCheckboxRow(
+                            campsite = campsite,
+                            label = "${campsite.name} ($ownerLabel)",
+                            checked = campsite.id in selectedIds,
+                            onToggle = { toggleCampsite(campsite.id) }
+                        )
+                    }
                 }
             }
 
@@ -171,6 +224,25 @@ fun LotteryForm(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun CampsiteCheckboxRow(
+    campsite: Campsite,
+    label: String,
+    checked: Boolean,
+    onToggle: () -> Unit
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("campsiteCheckbox-${campsite.id}")
+            .clickable(onClick = onToggle)
+    ) {
+        Checkbox(checked = checked, onCheckedChange = null)
+        Text(label, modifier = Modifier.padding(start = 8.dp))
     }
 }
 

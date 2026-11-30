@@ -100,4 +100,33 @@ class LotteryFormTest {
         composeRule.onNodeWithTag("lotteryWaitlist", useUnmergedTree = true)
             .assertTextEquals("Waitlist: No limit")
     }
+
+    @Test
+    fun saving_multipleCampsitesAcrossOwners_expandsAndIncludesAllSelectedIds() {
+        val ownSite = Campsite(id = "site1", name = "Pine Ridge", owner = "Alice", ownerId = "owner1")
+        val coOwnerSite = Campsite(id = "site2", name = "Lakeview", owner = "Bob", ownerId = "owner2")
+        val saved = arrayOfNulls<Lottery>(1)
+
+        composeRule.setContent {
+            LotteryForm(
+                initial = null,
+                campsites = listOf(ownSite, coOwnerSite),
+                currentOwnerId = "owner1",
+                onSave = { saved[0] = it; null },
+                onClose = {}
+            )
+        }
+
+        composeRule.onNodeWithTag("campsiteCheckbox-site2").assertDoesNotExist()
+        composeRule.onNodeWithTag("otherCampsitesToggle").performScrollTo().performClick()
+
+        composeRule.onNodeWithTag("campsiteCheckbox-site1").performScrollTo().performClick()
+        composeRule.onNodeWithTag("campsiteCheckbox-site2").performScrollTo().performClick()
+        composeRule.onNodeWithTag("saveLotteryButton").performScrollTo().performClick()
+
+        val lottery = saved[0]
+        assertNotNull(lottery)
+        assertEquals(setOf("site1", "site2"), lottery!!.campsiteIds.toSet())
+        assertEquals("owner1", lottery.ownerId)
+    }
 }

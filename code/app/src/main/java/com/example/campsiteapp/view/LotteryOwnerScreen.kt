@@ -46,7 +46,8 @@ class LotteryOwnerScreen {
         lotteries: List<Lottery>,
         campsites: List<Campsite>,
         onCreateLottery: (Lottery) -> String?,
-        onUpdateLottery: (Lottery) -> String?
+        onUpdateLottery: (Lottery) -> String?,
+        currentOwnerId: String = ""
     ) {
         val campsiteNames = campsites.associate { it.id to it.name }
         var creating by remember { mutableStateOf(false) }
@@ -95,6 +96,7 @@ class LotteryOwnerScreen {
                 LotteryForm(
                     initial = lotteryBeingEdited,
                     campsites = campsites,
+                    currentOwnerId = currentOwnerId,
                     onSave = { lottery ->
                         if(lotteryBeingEdited == null) {
                             onCreateLottery(lottery)
