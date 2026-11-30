@@ -2,12 +2,14 @@ package com.example.campsiteapp.view
 
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.example.campsiteapp.controller.CampsiteRating
 import com.example.campsiteapp.model.Campsite
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -17,7 +19,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * Tests for browsing and removing campsites as an admin.
+ * Tests for browsing and removing campsites and their ratings as an admin.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
@@ -89,5 +91,28 @@ class AdminCampsiteListScreenTest {
         composeRule.onNodeWithTag("backButton").performClick()
 
         assertTrue(backPressed)
+    }
+
+    /** A rating shown in a campsite's details is removed from that campsite once confirmed. */
+    @Test
+    fun confirmingRatingRemoval_removesThatRating() {
+        val rating = CampsiteRating(raterId = "device-a", stars = 4)
+        var removedRating: Pair<Campsite, CampsiteRating>? = null
+        composeRule.setContent {
+            AdminCampsiteListScreen(
+                campsites = listOf(pineRidge),
+                onRemoveCampsite = {},
+                onBack = {},
+                ratings = listOf(rating),
+                onRemoveRating = { campsite, removed -> removedRating = campsite to removed },
+            )
+        }
+
+        composeRule.onNodeWithText("Pine Ridge").performClick()
+        // The rating's remove button comes before the campsite's own.
+        composeRule.onAllNodesWithTag("removeButton")[0].performScrollTo().performClick()
+        composeRule.onNodeWithTag("confirmRemoveButton").performClick()
+
+        assertEquals(pineRidge to rating, removedRating)
     }
 }

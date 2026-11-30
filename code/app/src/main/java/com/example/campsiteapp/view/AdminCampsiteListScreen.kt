@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -28,8 +29,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.example.campsiteapp.controller.CampsiteRating
 import com.example.campsiteapp.model.Campsite
 import com.example.campsiteapp.R
+import com.example.campsiteapp.model.User
 import com.example.campsiteapp.view.components.ScreenScaffold
 
 /**
@@ -38,12 +41,22 @@ import com.example.campsiteapp.view.components.ScreenScaffold
  * @param campsites campsites to show.
  * @param onRemoveCampsite called when the admin confirms removing a campsite.
  * @param onBack called when Back is pressed.
+ * @param ratings ratings of the campsite whose details are open.
+ * @param profiles profiles used to name the raters.
+ * @param onShowRatings called when a campsite's details open, so its ratings can be loaded.
+ * @param onHideRatings called when the details close.
+ * @param onRemoveRating called when the admin confirms removing a rating of a campsite.
  */
 @Composable
 fun AdminCampsiteListScreen(
     campsites: List<Campsite>,
     onRemoveCampsite: (Campsite) -> Unit,
     onBack: () -> Unit,
+    ratings: List<CampsiteRating> = emptyList(),
+    profiles: List<User> = emptyList(),
+    onShowRatings: (Campsite) -> Unit = {},
+    onHideRatings: () -> Unit = {},
+    onRemoveRating: (Campsite, CampsiteRating) -> Unit = { _, _ -> },
 ) {
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -59,6 +72,10 @@ fun AdminCampsiteListScreen(
     }
 
     campsites.find { it.id == selectedId }?.let { campsite ->
+        DisposableEffect(campsite.id) {
+            onShowRatings(campsite)
+            onDispose(onHideRatings)
+        }
         AdminCampsiteDialog(
             campsite = campsite,
             onRemove = {
@@ -66,6 +83,9 @@ fun AdminCampsiteListScreen(
                 selectedId = null
             },
             onDismiss = { selectedId = null },
+            ratings = ratings,
+            profiles = profiles,
+            onRemoveRating = { onRemoveRating(campsite, it) },
         )
     }
 }
