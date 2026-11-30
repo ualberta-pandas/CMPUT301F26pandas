@@ -63,9 +63,11 @@
         <activity android:name=".view.ProfileActivity" android:exported="false" />
         <activity android:name=".view.EntrantOfferScreen" android:exported="false" />
         <activity android:name=".view.ReservationDetailsScreen" android:exported="false" />
+        <activity android:name=".view.MultipleLotteryScreen" android:exported="false" />
 
     </application>
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
 </manifest>

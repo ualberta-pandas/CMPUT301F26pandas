@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.campsiteapp.controller.EntrantCampsiteController
 import com.example.campsiteapp.controller.EntrantOfferController
+import com.example.campsiteapp.controller.ReservationCancellation
 
 import com.example.campsiteapp.model.Campsite
 import com.example.campsiteapp.data.DeviceIDs
@@ -107,6 +108,9 @@ class EntrantHomeScreen : ComponentActivity() {
                             EntrantCampsiteController.toggleMessagesScreen(this@EntrantHomeScreen, deviceId)
                         },
 
+                        openMultipleLotteryScreen = { lottery ->
+                            EntrantCampsiteController.toggleMultipleLotteryScreen(this@EntrantHomeScreen, lottery)
+                        },
 
                         context = this@EntrantHomeScreen,
                     )
@@ -126,7 +130,8 @@ fun EntrantHomeScreenView(
     openEntrantOfferScreen: (lottery: Lottery, campsite: Campsite,  hasOffer: Boolean) -> Unit,
     openReservationDetailsScreen: (Reservation) -> Unit,
     openPastReservationsScreen: () -> Unit,
-    openMessages: () -> Unit
+    openMessages: () -> Unit,
+    openMultipleLotteryScreen: (Lottery) -> Unit
 ) {
     var availableDates by remember { mutableStateOf("Select Dates") }
     var guestCount by remember { mutableIntStateOf(0) }
@@ -274,21 +279,19 @@ fun EntrantHomeScreenView(
             Spacer(modifier = Modifier.height(32.dp))
             Text("Your Pending Bookings", modifier = Modifier.padding(start = 16.dp))
 
-            DisplayCampsitesAsCards(
-                modifier = Modifier.fillMaxWidth(),
-                lotteries = lotteries,
-                onClickEvent = { lottery ->
+            DisplayCampsitesAsCards(modifier = Modifier.fillMaxWidth(), lotteries = lotteries, onClickEvent = { lottery ->
                     val hasOffer: Boolean = lottery.winners.any { it.winnerId == deviceId }
 
-                // Not a multiple lottery
-                if (lottery.campsiteIds.size == 1){
-                    val campsite: Campsite? = EntrantCampsiteController.getCampsiteById(lottery.campsiteIds[0])
-                    if (campsite != null){
-                        openEntrantOfferScreen(lottery, campsite, hasOffer)
+                    // Not a multiple lottery
+                    if (lottery.campsiteIds.size == 1) {
+                        val campsite: Campsite? =
+                            EntrantCampsiteController.getCampsiteById(lottery.campsiteIds[0])
+                        if (campsite != null) {
+                            openEntrantOfferScreen(lottery, campsite, hasOffer)
+                        }
+                    } else {
+                        openMultipleLotteryScreen(lottery)
                     }
-                } else {
-                    // TODO: Multiple Lottery selection
-                }
 
             },
             getTextAttributes = { lottery ->
@@ -412,7 +415,7 @@ fun DisplayBookingsAsCards(
 
             Box(
                 modifier = Modifier
-                    .size(width = 350.dp, height = 170.dp)
+                    .size(width = 350.dp, height = 190.dp)
                     .border(1.dp, Color.LightGray, RoundedCornerShape(14.dp))
                     .clickable { onReservationEvent(reservation) }
             ) {
@@ -429,10 +432,13 @@ fun DisplayBookingsAsCards(
                     )
                     Text(text = "Available from ${campsite?.startDate ?: ""}", fontSize = 12.sp)
 
-                    val status: Pair<String, Color> = Pair(
-                        "Booked - Cancel Before ${campsite?.startDate ?: ""}",
-                        Color(0xFFB5C7BE)
-                    )
+                    val deadline = ReservationCancellation.cancelDeadline(reservation)
+                    val status: Pair<String, Color> = when {
+                        deadline.isBlank() -> Pair("Booked", Color(0xFFB5C7BE))
+                        ReservationCancellation.canCancel(reservation) ->
+                            Pair("Booked - Cancel before $deadline", Color(0xFFB5C7BE))
+                        else -> Pair("Booked - Can no longer cancel", Color(0xFFB5C7BE))
+                    }
                     Text(
                         text = status.first,
                         color = Color.Black,

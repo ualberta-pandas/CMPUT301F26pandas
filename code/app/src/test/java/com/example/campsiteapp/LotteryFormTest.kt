@@ -8,6 +8,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.campsiteapp.model.Campsite
 import com.example.campsiteapp.model.Lottery
+import com.example.campsiteapp.model.Winner
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Rule
@@ -31,7 +32,6 @@ class LotteryFormTest {
         id = "lottery1",
         ownerId = "owner1",
         campsiteIds = listOf("campsiteA"),
-        campsite = campsite,
         lotteryStartDate = "2026-11-10",
         lotteryEndDate = "2026-11-20",
         bookingStartDate = "2026-12-01",
@@ -39,7 +39,7 @@ class LotteryFormTest {
         numWinners = 1,
         waitlistMax = 5,
         waitlist = arrayListOf("entrant1", "entrant2"),
-        winners = arrayListOf("entrant1"),
+        winners = arrayListOf(Winner(winnerId = "entrant1", campsiteId = "campsiteA")),
         status = "closed"
     )
 
@@ -68,13 +68,13 @@ class LotteryFormTest {
         assertEquals("2026-12-01", lottery!!.bookingStartDate)
         assertEquals("2026-12-05", lottery.bookingEndDate)
         assertEquals(listOf("entrant1", "entrant2"), lottery.waitlist)
-        assertEquals(listOf("entrant1"), lottery.winners)
+        assertEquals(listOf("entrant1"), lottery.winners.map { it.winnerId })
         assertEquals("closed", lottery.status)
         assertEquals("lottery1", lottery.id)
     }
 
     @Test
-    fun saving_setsEmbeddedCampsiteAndOwnerFromSelectedCampsite() {
+    fun saving_setsCampsiteIdsAndOwnerFromSelectedCampsite() {
         val saved = setForm(null)
 
         composeRule.onNodeWithTag("campsiteCheckbox-campsiteA").performScrollTo().performClick()
@@ -82,7 +82,7 @@ class LotteryFormTest {
 
         val lottery = saved[0]
         assertNotNull(lottery)
-        assertEquals(campsite, lottery!!.campsite)
+        assertEquals(listOf("campsiteA"), lottery!!.campsiteIds)
         assertEquals("owner1", lottery.ownerId)
     }
 
