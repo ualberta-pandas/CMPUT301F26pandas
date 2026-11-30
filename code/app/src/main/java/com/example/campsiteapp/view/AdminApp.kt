@@ -86,6 +86,11 @@ fun AdminApp(
             campsites = campsiteAdminController.campsites,
             onRemoveCampsite = { campsiteAdminController.removeCampsite(it.id, showRemoveFailed) },
             onBack = goBack,
+            ratings = campsiteAdminController.ratings,
+            profiles = profileAdminController.profiles,
+            onShowRatings = { campsiteAdminController.showRatings(it.id) },
+            onHideRatings = campsiteAdminController::hideRatings,
+            onRemoveRating = { campsite, rating -> campsiteAdminController.removeRating(campsite.id, rating, showRemoveFailed) },
         )
 
         Destination.Profiles -> AdminProfileListScreen(
