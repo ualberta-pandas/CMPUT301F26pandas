@@ -30,8 +30,10 @@ class ReservationDatabase {
     val reservations: List<Reservation>
         get() = _reservations
 
-    fun addReservation(reservation: Reservation) {
-        reservationsRef.add(
+    /** Saves [reservation] as a new document and returns the document's id. */
+    fun addReservation(reservation: Reservation): String {
+        val document = reservationsRef.document()
+        document.set(
             mapOf(
                 "campsiteId" to reservation.campsiteId,
                 "entrantId" to reservation.entrantId,
@@ -39,9 +41,11 @@ class ReservationDatabase {
                 "startDate" to reservation.startDate,
                 "endDate" to reservation.endDate,
                 "campsite" to reservation.campsite,
-                "status" to reservation.status
+                "status" to reservation.status,
+                "guestCount" to reservation.guestCount
             )
         )
+        return document.id
     }
 
     fun updateStatus(id: String, newStatus: ReservationStatus) {

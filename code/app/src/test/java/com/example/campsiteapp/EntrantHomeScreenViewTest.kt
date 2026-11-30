@@ -37,10 +37,11 @@ class EntrantHomeScreenViewTest {
                 updateByUserSearch = onSearch,
                 deviceId = "abc123",
                 context = rule.activity,
-                openEntrantOfferScreen = { _, _ -> },
+                openEntrantOfferScreen = { _, _, _ -> },
                 openReservationDetailsScreen = {},
                 openPastReservationsScreen = onPastReservations,
-                openMessages = {}
+                openMessages = {},
+                openMultipleLotteryScreen = {}
             )
         }
     }
