@@ -175,6 +175,9 @@ fun ChatScreen(
         ScreenScaffold(
             chatTitle,
             {
+                if(messages.isEmpty()){
+                    messagesDatabase.deleteEmptyChat(chat)
+                }
                 messagesDatabase.removeListener()
                 onBack()
             },

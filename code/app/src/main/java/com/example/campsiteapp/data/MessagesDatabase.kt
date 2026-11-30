@@ -242,6 +242,18 @@ class MessagesDatabase{
 
     }
 
+    /**
+     * Removes an empty chat from the database
+     *
+     * Finds documents with correct userids
+     *
+     * @param userId the id of the user whose chats are to be deleted
+     */
+     fun deleteEmptyChat(chat: Chat) {
+        chatsRef.document(chat.chatId).delete()
+    }
+
+
 
     /**
      * Removes a user's chats from the database
