@@ -1,2 +1,10 @@
+Current UML (doc/UML.svg, source doc/UML.puml):
+Claude (Claude Code) generated the class diagram from the current codebase. It read the classes in model, data, controller, helper and view, wrote the diagram as PlantUML (doc/UML.puml) so the layout is automatic and the file can be updated as the code changes, rendered it to SVG, and checked the rendered image for overlapping connections and unreadable text.
+To keep it readable, the diagram is grouped into feature lanes (Entrant, Owner, Admin, Profile & Messages), each with its screens above its controllers, over shared data (Firestore) and model layers. Only meaningful dependencies are drawn, and shared UI components are listed rather than wired to every screen.
+It is to be shared with and checked by the team.
+
+To re-render after changes: java -DPLANTUML_LIMIT_SIZE=16384 -jar plantuml.jar -tsvg doc/UML.puml (needs Graphviz installed), then add the white background rect described at the top of UML.puml.
+
+Previous UML (replaced):
 Claude was used to generate UML with the following prompt: "Take note of uploaded uml and make an uml based on the files given, under controller, data, help and model and view. black and white, simple in drawio"
 all classes were then provided. After shared and checked by team.
