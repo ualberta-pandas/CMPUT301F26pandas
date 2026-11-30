@@ -16,6 +16,7 @@ import com.example.campsiteapp.view.CampsiteDetailsScreen
 import com.example.campsiteapp.view.CampsiteListScreen
 import com.example.campsiteapp.view.OwnerActivity
 import com.example.campsiteapp.view.EntrantHomeScreen
+import com.example.campsiteapp.view.MessagesActivity
 import com.example.campsiteapp.view.ProfileActivity
 import com.example.campsiteapp.view.ReservationDetailsScreen
 
@@ -122,6 +123,25 @@ object EntrantCampsiteController {
 
     fun toggleProfileScreen(context: Context, deviceId: String = "") {
         val intent = Intent(context, ProfileActivity::class.java)
+        intent.putExtra("ROLE", "Entrant")
+        if (deviceId != "") {
+            intent.putExtra("DEVICE_ID", deviceId)
+        }
+        context.startActivity(intent)
+    }
+
+    fun toggleMessagesScreen(context: Context, deviceId: String) {
+        val intent = Intent(context, MessagesActivity::class.java)
+        intent.putExtra("DEVICE_ID", deviceId)
+        context.startActivity(intent)
+    }
+
+    fun toggleChatScreen(context: Context, deviceId: String="", targetDeviceId: String) {
+        val intent = Intent(context, ProfileActivity::class.java)
+        if (deviceId != "") {
+            intent.putExtra("DEVICE_ID", deviceId)
+        }
+        intent.putExtra("TARGET_DEVICE_ID", targetDeviceId)
         context.startActivity(intent)
     }
 

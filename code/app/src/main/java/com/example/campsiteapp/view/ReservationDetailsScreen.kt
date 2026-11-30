@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.IntentCompat
 import com.example.campsiteapp.controller.EntrantCampsiteController
+import com.example.campsiteapp.controller.EntrantCampsiteController.toggleChatScreen
 import com.example.campsiteapp.model.Lottery
 import com.example.campsiteapp.model.Reservation
 import com.example.campsiteapp.ui.theme.CampsiteAppTheme
@@ -122,6 +123,19 @@ fun ReservationDetailsView(
             modifier = Modifier.padding(16.dp),
         ) {
             Text(if (cancelled) "Cancelled" else "Cancel Reservation", fontSize = 20.sp)
+        }
+
+        val onToggleChatScreen = {
+            toggleChatScreen(context, "", lottery.ownerId)
+        }
+
+        Button(
+            onClick = { onToggleChatScreen() },
+            shape = RoundedCornerShape(50),
+            colors = ButtonDefaults.buttonColors(containerColor = Color.Gray, contentColor = Color.White),
+            modifier = Modifier.padding(16.dp),
+        ) {
+            Text("Message Owner", fontSize = 20.sp)
         }
     }
 
