@@ -59,8 +59,13 @@ package "Entrant" as LE {
       }
     class EntrantHomeScreen <<Activity>> {
         .. Entrant home ..
-        Search bar, pending lotteries,
-        confirmed bookings, past reservations link
+        Search bar, pending lotteries (single and
+        multiple-campsite cards), confirmed bookings
+      }
+    class MultipleLotteryScreen <<Activity>> {
+        .. Multiple-campsite lottery ..
+        Winner picks which campsite to book,
+        then opens its offer (US 01.04.02)
       }
     class CampsiteListScreen <<Activity>> {
         .. Search results ..
@@ -82,25 +87,27 @@ package "Entrant" as LE {
       }
     class PastReservationsScreen <<Activity>> {
         .. Past reservations ..
-        Completed / cancelled / rejected / expired
+        Completed / cancelled / rejected / expired,
+        star rating for completed stays
       }
   }
   package "controller + helper" as LEC {
       class EntrantCampsiteController <<object>> {
         .. Entrant navigation + bookings ..
-        +getResultsBySearch(search): List<Lottery>
+        +getResultsBySearch(search): List<Pair<Lottery, Campsite>>
         +getLotteriesById(deviceId): List<Lottery>
+        +getCampsiteById(id): Campsite?
         +getReservationsById(deviceId): List<Reservation>
         +cancelReservation(r): Boolean  // frees spot via EntrantOfferController
         +downloadCancellationCsv(ctx, r, campsite): Boolean
         +notifyCancellation(ctx, r, campsite)
-        +toggle*Screen(...)  // starts Activities
+        +toggle*Screen(...)  // starts Activities, incl. MultipleLotteryScreen
       }
     class EntrantOfferController <<object>> {
         .. Lottery offers ..
-        +toggleOfferScreen(ctx, lottery, hasOffer)
-        +loadBookedDays(lottery, deviceId, cb)
-        +entrantAcceptOfferHandler(id, lottery, start, end, guests): Reservation
+        +toggleOfferScreen(ctx, lottery, campsite, hasOffer)
+        +loadBookedDays(lottery, campsite, deviceId, cb)
+        +entrantAcceptOfferHandler(id, lottery, campsite, start, end, guests): Reservation
         +entrantRejectOfferHandler(id, lottery)  // redraws via PoolingSystem
         +downloadUserOffer(ctx, id, r): Uri?  // saved via CsvExport
       }
@@ -113,15 +120,15 @@ package "Entrant" as LE {
     class PoolingSystem <<object>> {
         .. Lottery draw ..
         +getTerminatedLotteries(): List<Lottery>
-        +drawLotteryWinner(lottery)
+        +drawLotteryWinner(lottery)  // adds a Winner, skips existing winners
       }
     class BookingAvailability <<object>> {
         .. Free dates for winners (US 01.04.01–02) ..
-        +bookedDays(reservations, excludeEntrant): Set<String>
-        +bookableRange(lottery): Pair<String,String>
-        +isDayAvailable(day, lottery, booked): Boolean
-        +isRangeAvailable(start, end, lottery, booked): Boolean
-        +offerSelectionError(start, end, guests, lottery, booked): String?
+        +bookedDays(reservations, excludeEntrant, campsiteId): Set<String>
+        +bookableRange(lottery, campsite): Pair<String,String>
+        +isDayAvailable(day, lottery, campsite, booked): Boolean
+        +isRangeAvailable(start, end, lottery, campsite, booked): Boolean
+        +offerSelectionError(start, end, guests, lottery, campsite, booked): String?
       }
     class ReservationCancellation <<object>> {
         .. Cancel rules (US 01.04.03) ..
@@ -139,8 +146,15 @@ package "Entrant" as LE {
     class ReservationController <<controller>> {
         .. Past reservations ..
         +pastReservations: List<Reservation>
+        +togglePastReservationsScreen(ctx)
         queries [reservations] directly
         (same collection as ReservationDatabase)
+      }
+    class RatingController <<controller>> {
+        .. Ratings ..
+        +saveRating(campsiteId, deviceId, stars)
+        updates [ratings] and the campsite's
+        ratingSum / ratingCount in [campsites]
       }
     class ReservationNotifications <<object>> {
         .. Local phone notifications ..
@@ -161,7 +175,16 @@ package "Owner" as LO {
       }
     class OwnerHomeScreen <<Composable>> {
         .. Tabs ..
-        Manage | Lottery | Reservations
+        Manage | Lottery | Reservations,
+        notification bell
+      }
+    class OwnerReservationsList <<Composable>> {
+        .. Reservations tab ..
+        Active / past / cancelled reservations
+        at the owner's campsites
+      }
+    class OwnerNotificationsList <<Composable>> {
+        .. Notifications sent by the owner ..
       }
     class OwnerCampsiteListScreen <<Composable>> {
         .. Manage tab ..
@@ -173,7 +196,8 @@ package "Owner" as LO {
       }
     class LotteryOwnerScreen <<Composable>> {
         .. Lottery tab ..
-        Owner's lotteries + waitlist info
+        Owner's lotteries + waitlist info,
+        message everyone on a waitlist
       }
     class LotteryForm <<Composable>> {
         .. Create / edit lottery ..
@@ -208,6 +232,19 @@ package "Owner" as LO {
     class QrCodeService <<controller>> {
         +generateQRCode(text): Bitmap  // ZXing
       }
+    class OwnerReservationsController <<controller>> {
+        .. Owner reservations ..
+        +getReservationsById(ownerId): List<Reservation>
+        +getPastReservationsById(ownerId): List<Reservation>
+        +getCancelledReservationsById(ownerId): List<Reservation>
+      }
+    class NotificationRepository <<controller>> {
+        .. Notify waitlisters ..
+        +notifyLotteryWaitlisters(lotteryId, owner, text)
+        checks the owner via [lotteries] / [campsites],
+        writes to [notifications]
+        (file OwnerSendNotificationsToWaitlistersController.kt)
+      }
   }
 }
 package "Admin" as LA {
@@ -218,10 +255,10 @@ package "Admin" as LA {
       }
     class AdminApp <<Composable>> {
         .. Admin navigation ..
-        Menu → campsites / profiles / images
+        Menu → campsites / profiles / images / messages
         AdminCampsiteListScreen, AdminCampsiteDialog,
         AdminProfileListScreen, AdminProfileScreen,
-        AdminImageListScreen
+        AdminImageListScreen, AdminMessageLogScreen
       }
   }
   package "controller" as LAC {
@@ -245,6 +282,12 @@ package "Admin" as LA {
     class LoggedImage <<data>> {
         id, url, uploaderId
       }
+    class MessageAdminController <<controller>> {
+        .. Admin: message logs ..
+        +chats: List<Chat>
+        +messages: List<Message>
+        +openChat(chat) / closeChat()
+      }
   }
 }
 package "Profile & Messages" as LP {
@@ -266,6 +309,8 @@ package "Shared UI components" as LS {
     class "UI components" as Components <<Composable>> {
       EntrantScreenHeader – menu, profile, search
       CampsiteDetailsCard – campsite + lottery info
+      CampsiteCard / MultipleLotteryCard – lottery cards
+      StarRating – 1–5 star picker
       DateRangeDialog – range picker, greys out booked days
       GuestCountDialog – +/- guest counter
       ScreenScaffold, LabelledField, RemoveButton,
@@ -314,6 +359,10 @@ package "data (Firestore)" as D {
     +addImageLogEntry(entry)
     +deleteImageLogEntry(id)
   }
+  class NotificationDatabase <<Firestore>> {
+    .. [notifications] ..
+    +notifications: List<Notification>  // live
+  }
   class DeviceIDs <<Firestore>> {
     .. [device_ids] ..
     SHA-256 hashed device ID
@@ -326,25 +375,30 @@ package "data (Firestore)" as D {
 package "model" as M {
   class Campsite <<data>> {
     id, name, location, address
-    occupancy, price, rating, status
+    occupancy, price, status
+    ratingSum, ratingCount  // average = sum / count
     startDate, endDate  // yyyy-MM-dd
     latitude, longitude, image
     description, tags, rules, ownerId
   }
   class Lottery <<data>> {
     id, ownerId
-    campsiteIds: List<String>
-    campsite: Campsite  // shown to entrants
+    campsiteIds: List<String>  // one, or several = multiple lottery
     lotteryStartDate, lotteryEndDate
     bookingStartDate, bookingEndDate
     numWinners, waitlistMax  // 0 = unlimited
-    waitlist, winners: List<deviceId>
+    waitlist: List<deviceId>
+    winners: List<Winner>
     +isFull(): Boolean
     +getCapacityLeft(): Int
   }
+  class Winner <<data>> {
+    winnerId  // device ID
+    campsiteId  // blank until chosen in a multiple lottery
+  }
   class Reservation <<data>> {
     id, entrantId, lotteryId  // lotteryId → Lottery
-    campsite: Campsite
+    campsiteId, campsite: Campsite
     startDate, endDate, guestCount
     status: ReservationStatus
   }
@@ -373,6 +427,10 @@ package "model" as M {
   class ImageLogEntry <<data>> {
     image (URL), deviceId, timestamp
   }
+  class Notification <<data>> {
+    id, sender, receiver
+    description, dateSent
+  }
 }
 
 ' ---------------- ordering hints (invisible) ----------------
@@ -386,11 +444,13 @@ DeviceIDs -[hidden]right- MessagesDatabase
 MessagesDatabase -[hidden]right- ProfileDatabase
 ProfileDatabase -[hidden]right- CampsitesDatabase
 CampsitesDatabase -[hidden]right- ImageLog
-ImageLog -[hidden]right- LotteryStorage
+ImageLog -[hidden]right- NotificationDatabase
+NotificationDatabase -[hidden]right- LotteryStorage
 Reservation -[hidden]right- Lottery
 Lottery -[hidden]right- Chat
 Chat -[hidden]right- User
 User -[hidden]right- ImageLogEntry
+ImageLogEntry -[hidden]right- Notification
 
 ' ---------------- view -> controller / data ----------------
 MainActivity --> DeviceIDs
@@ -404,11 +464,18 @@ EntrantOfferScreen --> BookingAvailability
 ReservationDetailsScreen --> EntrantCampsiteController
 ReservationDetailsScreen --> ReservationCancellation
 PastReservationsScreen --> ReservationController
+PastReservationsScreen --> RatingController
+MultipleLotteryScreen --> EntrantCampsiteController
+MultipleLotteryScreen --> EntrantOfferController
 
 OwnerActivity *-- OwnerHomeScreen
 OwnerHomeScreen *-- OwnerCampsiteListScreen
 OwnerHomeScreen *-- LotteryOwnerScreen
 OwnerHomeScreen --> LotteryController
+OwnerHomeScreen *-- OwnerReservationsList
+OwnerHomeScreen *-- OwnerNotificationsList
+OwnerHomeScreen --> OwnerReservationsController
+LotteryOwnerScreen --> NotificationRepository
 OwnerCampsiteListScreen *-- OwnerCampsiteDetailsScreen
 OwnerCampsiteListScreen --> OwnerCampsiteController
 OwnerCampsiteDetailsScreen *-- QrScanScreen
@@ -418,6 +485,7 @@ AdminActivity *-- AdminApp
 AdminApp --> CampsiteAdminController
 AdminApp --> ProfileAdminController
 AdminApp --> ImageAdminController
+AdminApp --> MessageAdminController
 
 ProfileActivity --> ProfileDatabase
 MessagesActivity --> MessagesDatabase
@@ -436,6 +504,7 @@ ImageAdminController *-- LoggedImage
 ' ---------------- controller -> data ----------------
 EntrantCampsiteController --> LotteryDatabase
 EntrantCampsiteController --> ReservationDatabase
+EntrantCampsiteController --> CampsitesDatabase
 EntrantOfferController --> ReservationDatabase
 EntrantOfferController --> LotteryDatabase
 EntrantWaitlistController --> LotteryDatabase
@@ -446,6 +515,8 @@ CampsiteAdminController --> CampsitesDatabase
 ProfileAdminController --> CampsitesDatabase
 ImageAdminController ..> ImageLog
 ImageUploadService --> ImageLog
+OwnerReservationsController --> ReservationDatabase
+MessageAdminController --> MessagesDatabase
 
 ' ---------------- data -> model ----------------
 LotteryDatabase ..> Lottery
@@ -455,9 +526,12 @@ ProfileDatabase ..> User
 MessagesDatabase ..> Chat
 MessagesDatabase ..> Message
 ImageLog ..> ImageLogEntry
+NotificationDatabase ..> Notification
 
 ' ---------------- model associations ----------------
-Lottery o-- "0..1" Campsite
+Lottery *-- "*" Winner
+Lottery ..> "1..*" Campsite
+Winner ..> "0..1" Campsite
 Reservation o-- "1" Campsite
 Reservation --> "1" ReservationStatus
 Reservation ..> Lottery
@@ -466,7 +540,8 @@ Chat o-- "*" Message
 
 note bottom of M
   Placeholders not shown: model/Admin, model/Entrant (empty), model/ImageUploadService
-  (unused older copy of controller/ImageUploadService), CampsiteApp.kt (commented out).
+  (unused older copy of controller/ImageUploadService), CampsiteApp.kt (commented out),
+  model/Quad and view/WaitlisterNotificationList (not used yet).
   Dates are yyyy-MM-dd strings compared as text. Users are identified by hashed device ID (no login).
 end note
 @enduml
