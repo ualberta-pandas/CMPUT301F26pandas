@@ -133,7 +133,12 @@ class CampsitesDatabase {
 
     }
 
-
     /** Deletes the campsite with [id]. */
     fun deleteCampsite(id: String): Task<Void> = campsitesRef.document(id).delete()
+
+    /**
+        Finds a campsite that matches the parameter [campsiteId]. Returns null if an can't be found
+     **/
+    fun getCampsiteById(campsiteId: String): Campsite? =
+        _campsites.find { it.id == campsiteId }
 }

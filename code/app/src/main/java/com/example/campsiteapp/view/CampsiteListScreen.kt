@@ -42,7 +42,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -58,6 +57,8 @@ import com.example.campsiteapp.controller.EntrantCampsiteController.toggleCampsi
 import com.example.campsiteapp.view.components.EntrantScreenHeader
 import java.time.LocalDate
 
+import com.example.campsiteapp.model.Campsite
+import com.example.campsiteapp.view.components.cards.CampsiteCard
 private val pill = RoundedCornerShape(50)
 
 class CampsiteListScreen : ComponentActivity() {
@@ -82,12 +83,16 @@ class CampsiteListScreen : ComponentActivity() {
                             toggleSearchResultsScreen(this@CampsiteListScreen, newSearch)
                             finish()
                         },
-                        onLotteryClick = {lotteryId ->
-                            toggleCampsiteDetailsScreen(this@CampsiteListScreen, lotteryId)
-                            finish()
+                        onLotteryClick = { lotteryId, campsiteId ->
+                            toggleCampsiteDetailsScreen(this@CampsiteListScreen, lotteryId, campsiteId)
                         },
-                        context = this@CampsiteListScreen,
-                        lotteries = EntrantCampsiteController.getResultsBySearch(searchResult), // Know that campsites is based on the lottery database
+
+                        results = EntrantCampsiteController.getResultsBySearch(searchResult),
+                        openProfileScreen = { EntrantCampsiteController.toggleProfileScreen(this@CampsiteListScreen) },
+                        openAdminScreen = { EntrantCampsiteController.toggleAdminScreen(this@CampsiteListScreen) },
+                        openOwnerScreen = { EntrantCampsiteController.toggleOwnerScreen(this@CampsiteListScreen) },
+                        openMenuScreen = {EntrantCampsiteController.toggleMenuScreen(this@CampsiteListScreen)},
+                        context = this@CampsiteListScreen
                     )
 
                 }
@@ -103,12 +108,21 @@ class CampsiteListScreen : ComponentActivity() {
 fun CampsiteListView(
     modifier: Modifier = Modifier,
     updateByUserSearch: (search: Triple<String, String, String>) -> Unit,
-    onLotteryClick: (String) -> Unit,
+    onLotteryClick: (lotteryId: String, campsiteId: String) -> Unit,
+
+    openProfileScreen: () -> Unit, // confirm if the user should be able to open their profile screen from here
+    openOwnerScreen: () -> Unit,
+    openAdminScreen: () -> Unit,
+    openMenuScreen: () -> Unit,
+
+    results: List<Pair<Lottery, Campsite>>,
     context: Activity,
-    lotteries: List<Lottery>,
 ) {
+    var entrantSearch by remember { mutableStateOf("") }
     var availableDates by remember { mutableStateOf("Select Dates") }
     var guestCount by remember { mutableStateOf("Guest Count") }
+    val filters = Triple(entrantSearch,availableDates,guestCount)
+    var menuOpen by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier.fillMaxSize()
@@ -122,7 +136,6 @@ fun CampsiteListView(
             modifier = Modifier,
             updateByUserSearch = updateByUserSearch
         )
-
 
         Spacer(modifier = Modifier.height(8.dp))
 
@@ -154,30 +167,36 @@ fun CampsiteListView(
 
         Spacer(modifier = Modifier.height(15.dp))
 
-        val openIfOpen: (Lottery) -> Unit = { lottery ->
-            if (lottery.lotteryEndDate >= LocalDate.now().toString()) {
-                onLotteryClick(lottery.id)
+        val getTextAttributes: (Lottery) -> Pair<String, Color> = { lottery ->
+            val currSize = lottery.waitlistMax - lottery.waitlist.size
+            val limited = lottery.waitlistMax > 0
+            val suffix = if (lottery.campsiteIds.size > 1) " - multiple lottery" else ""
+
+            if (lottery.lotteryEndDate < LocalDate.now().toString()) {
+                Pair("Lottery is closed", Color(0xFFD9B8B8))
+            } else if (limited && currSize == 0) {
+                Pair("Closed - No Space Left$suffix", Color(0xFFD9B8B8))
+            } else if (limited && currSize < 2) {
+                Pair("Open - 2 Spaces remaining$suffix", Color(0xFFE6DDB0))
+            } else {
+                Pair("Open - Many Spots$suffix", Color(0xFFB5C7BE))
             }
         }
 
-        DisplayCampsitesAsCards(
-            Modifier, lotteries = lotteries,
-            openIfOpen,
-            getTextAttributes = { lottery ->
-                val currSize = lottery.waitlistMax - lottery.waitlist.size
-
-                var localDate: String = LocalDate.now().toString()
-                if (lottery.lotteryEndDate < LocalDate.now().toString()) {
-                    Pair("Lottery is closed", Color(0xFFD9B8B8))
-                } else if (currSize == 0) {
-                    Pair("Closed - No Space Left", Color(0xFFD9B8B8))
-                } else if (currSize < 2) {
-                    Pair("Open - 2 Spaces remaining", Color(0xFFE6DDB0))
-                } else {
-                    Pair("Open - Many Spots", Color(0xFFB5C7BE))
-                }
-
-            })
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            results.forEach { (lottery, campsite) ->
+                CampsiteCard(
+                    lottery,
+                    { if (it.lotteryEndDate >= LocalDate.now().toString()) onLotteryClick(it.id, campsite.id) },
+                    getTextAttributes,
+                    campsite
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+        }
 
         Spacer(modifier = Modifier.height(12.dp))
     }

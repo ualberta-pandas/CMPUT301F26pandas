@@ -15,6 +15,7 @@ import com.example.campsiteapp.model.Reservation
 import com.example.campsiteapp.model.ReservationStatus
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
+import com.example.campsiteapp.model.Campsite
 
 object BookingAvailability {
 
@@ -49,9 +50,9 @@ object BookingAvailability {
      * The days a winner may pick from: the lottery's booking period, narrowed to the campsite's
      * own open dates when it has them. Either end is blank if unknown.
      */
-    fun bookableRange(lottery: Lottery): Pair<String, String> {
-        val starts = listOf(lottery.bookingStartDate, lottery.campsite.startDate).filter { it.isNotBlank() }
-        val ends = listOf(lottery.bookingEndDate, lottery.campsite.endDate).filter { it.isNotBlank() }
+    fun bookableRange(lottery: Lottery, campsite: Campsite): Pair<String, String> {
+        val starts = listOf(lottery.bookingStartDate, campsite.startDate).filter { it.isNotBlank() }
+        val ends = listOf(lottery.bookingEndDate, campsite.endDate).filter { it.isNotBlank() }
         return Pair(starts.maxOrNull() ?: "", ends.minOrNull() ?: "")
     }
 
