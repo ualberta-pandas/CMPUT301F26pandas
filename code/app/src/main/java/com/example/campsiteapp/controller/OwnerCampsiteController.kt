@@ -89,7 +89,7 @@ class OwnerCampsiteController (
             ) {
                 Column(
                     modifier = Modifier.fillMaxSize()
-
+                        .verticalScroll(rememberScrollState())
                 ) {
 
 
@@ -381,6 +381,23 @@ class OwnerCampsiteController (
                             }
                         ) { Text("Choose Location") }
                     }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    TextField(
+                        value = description,
+                        onValueChange = { description = it },
+                        maxLines = 4,
+                        label = { Text("Description") },
+                        modifier = Modifier
+                            .testTag("description")
+                            .border(
+                                width = 1.dp,
+                                color = Color.Black,
+                                shape = RoundedCornerShape(16.dp)
+                            )
+                            .fillMaxWidth()
+                    )
 
                     Spacer(modifier = Modifier.height(10.dp))
 
