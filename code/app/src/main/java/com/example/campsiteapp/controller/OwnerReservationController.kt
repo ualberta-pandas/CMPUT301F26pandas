@@ -2,7 +2,7 @@ package com.example.campsiteapp.controller
 
 import android.util.Log
 import com.example.campsiteapp.model.Reservation
-import com.example.campsiteapp.model.ReservationDatabase
+import com.example.campsiteapp.data.ReservationDatabase
 import com.example.campsiteapp.model.ReservationStatus
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter

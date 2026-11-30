@@ -12,8 +12,8 @@ package com.example.campsiteapp.model
  *
  * @property entrantId device ID of the entrant who made the reservation.
  * @property lotteryId id of the lottery the reservation was won from.
- * @property startDate first booked day, as dd/MM/yyyy.
- * @property endDate last booked day, as dd/MM/yyyy.
+ * @property startDate first booked day, as dd/mm/yyyy.
+ * @property endDate last booked day, as dd/mm/yyyy.
  */
 data class Reservation(
     val id: String = "",

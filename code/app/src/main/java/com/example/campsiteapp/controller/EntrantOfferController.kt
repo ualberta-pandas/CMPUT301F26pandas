@@ -10,7 +10,7 @@ import android.provider.MediaStore
 import com.example.campsiteapp.data.LotteryDatabase
 import com.example.campsiteapp.model.Lottery
 import com.example.campsiteapp.model.Reservation
-import com.example.campsiteapp.model.ReservationDatabase
+import com.example.campsiteapp.data.ReservationDatabase
 import com.example.campsiteapp.model.ReservationStatus
 import com.example.campsiteapp.view.EntrantOfferScreen
 import java.io.File

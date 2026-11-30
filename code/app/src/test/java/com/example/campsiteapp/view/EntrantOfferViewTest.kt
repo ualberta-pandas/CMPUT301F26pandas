@@ -59,7 +59,8 @@ class EntrantOfferViewTest {
         rules = "No loud music after 10pm",
         image = "",
         status = "open",
-        rating = 4.4,
+        ratingSum = 22,
+        ratingCount = 5,
         address = "6702 280 Bays Drive"
     )
 

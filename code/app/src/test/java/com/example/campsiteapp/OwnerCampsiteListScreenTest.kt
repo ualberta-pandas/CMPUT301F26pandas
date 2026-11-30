@@ -56,7 +56,6 @@ class OwnerCampsiteListScreenTest {
                 campsites = campsites,
                 onAddCampsite = {},
                 onEditCampsite = { _, _ -> },
-                deviceId = ""
             )
         }
     }

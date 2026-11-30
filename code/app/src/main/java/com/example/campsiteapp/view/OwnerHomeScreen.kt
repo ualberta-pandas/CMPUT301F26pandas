@@ -28,22 +28,21 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.platform.LocalContext
 import com.example.campsiteapp.controller.LotteryController
 import com.example.campsiteapp.controller.OwnerReservationsController
 import com.example.campsiteapp.data.CampsitesDatabase
 import com.example.campsiteapp.data.DeviceIDs
 import com.example.campsiteapp.data.LotteryDatabase
-import com.example.campsiteapp.model.Owner
-import com.example.campsiteapp.model.ReservationDatabase
+import com.example.campsiteapp.data.ReservationDatabase
 
 
 @RequiresApi(Build.VERSION_CODES.O)
@@ -59,6 +58,7 @@ fun OwnerHomeScreen(
 
     val tabs = listOf("Manage", "Lottery", "Reservations")
     var selectedIndex by remember { mutableIntStateOf(0) }
+    val lotteryController = remember(lotteryDatabase) { LotteryController(lotteryDatabase) }
 
     val context = LocalContext.current
 
@@ -107,17 +107,14 @@ fun OwnerHomeScreen(
             }
         }
 
-
-
-        val ownerCampsiteController = remember { OwnerCampsiteController() }
-//        val ownerReservationsController = remember { OwnerReservationsController() }
-
         when (selectedIndex) {
             0 -> if (deviceId.isNotEmpty()) OwnerCampsiteListScreen().CampsitesList(
                 campsites = campsitesDatabase.campsites.filter { it.ownerId == deviceId },
                 onAddCampsite = { campsitesDatabase.addCampsite(it) },
                 onEditCampsite = { old, new ->
+
                     campsitesDatabase.updateCampsite(old, new)
+
                 })
 
             // Owners only see and run lotteries for their own campsites.

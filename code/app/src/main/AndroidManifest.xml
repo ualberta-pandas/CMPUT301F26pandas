@@ -17,6 +17,10 @@
             android:name="com.google.android.geo.API_KEY"
             android:value="AIzaSyBhyO7QHG8wEnFJY9UkYXIdmePGqB67L-8" />
 
+        <meta-data
+            android:name="com.google.mlkit.vision.DEPENDENCIES"
+            android:value="barcode_ui" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
