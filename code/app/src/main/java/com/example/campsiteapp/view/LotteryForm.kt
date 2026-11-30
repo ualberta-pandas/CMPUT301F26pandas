@@ -48,7 +48,6 @@ fun LotteryForm(
     var capacity by remember(initial) { mutableStateOf(initial?.waitlistMax?.toString() ?: "")}
     var error by remember { mutableStateOf<String?>(null) }
 
-    /*
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
@@ -146,7 +145,6 @@ fun LotteryForm(
                             ownerId = initial?.ownerId ?: firstSelected?.ownerId ?: "",
                             campsiteIds = selectedIds.toList(),
                             // The entrant screens still read the single embedded campsite.
-                            campsite = firstSelected ?: initial?.campsite ?: Campsite(),
                             lotteryStartDate = lotteryStart,
                             lotteryEndDate = lotteryEnd,
                             bookingStartDate = bookingStart,
@@ -165,8 +163,6 @@ fun LotteryForm(
             }
         }
     }
-
-     */
 }
 
 @Preview(showBackground = true)

@@ -76,8 +76,6 @@ class EntrantHomeScreen : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        seedTestData("945b5e4d111280292f533970bfd878f7079947faf85821f529502aef21c6d3e5")
-
         setContent {
             CampsiteAppTheme {
                 val context = LocalContext.current
