@@ -359,7 +359,7 @@ fun CampsiteListView(
             Modifier, campsites = campsites,
             deviceId = deviceId,
             toggleCampsiteDetailsScreen
-            )
+        )
 
 
 

@@ -49,9 +49,7 @@ private val pill = RoundedCornerShape(50)
 fun EntrantScreenHeader(
     context: Activity,
     modifier: Modifier,
-    updateByUserSearch: (search: Quad<String, String, String, String>) -> Unit,
-    availableDates: String = "Select Dates",
-    guestCount: String = "0",
+    updateByUserSearch: (search: Quad<String, String, String, String>) -> Unit
 ){
     var entrantSearch by remember { mutableStateOf("") }
     var menuOpen by remember { mutableStateOf(false) }

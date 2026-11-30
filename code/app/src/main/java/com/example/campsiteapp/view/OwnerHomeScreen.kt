@@ -51,6 +51,7 @@ import com.example.campsiteapp.model.ReservationDatabase
 fun OwnerHomeScreen(
     campsitesDatabase: CampsitesDatabase,
     lotteryDatabase: LotteryDatabase,
+    reservationController: OwnerReservationsController,
     onBack: () -> Unit,
     deviceId: String
 ){
@@ -122,6 +123,12 @@ fun OwnerHomeScreen(
                 onCreateLottery = { lotteryController.createLottery(it) },
                 onUpdateLottery = { lotteryController.updateLottery(it) }
             )
+            2 -> if (deviceId.isNotEmpty()) OwnerReservationsList().ReservationsList(
+                activeReservations = reservationController.getReservationsById(deviceId),
+                pasReservations = reservationController.getPastReservationsById(deviceId),
+                cancelledReservations = reservationController.getCancelledReservationsById(deviceId)
+            )
+
 
         }
 }}

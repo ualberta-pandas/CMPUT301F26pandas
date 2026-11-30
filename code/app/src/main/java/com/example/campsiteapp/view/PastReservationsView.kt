@@ -108,6 +108,15 @@ private fun ReservationCard(reservation: Reservation, deviceID: String) {
             fontSize = 12.sp,
             color = if (reservation.status == ReservationStatus.COMPLETED) Color.Gray else Color.Red,
         )
+        val averageRating = if(reservation.campsite.ratingCount>0){
+            "%.1f".format(reservation.campsite.ratingSum.toDouble()/reservation.campsite.ratingCount)
+        }else{
+            "0.0"
+        }
+
+
+        Text(text = "$averageRating/5 stars",
+            fontSize = 12.sp)
         var showRating by remember { mutableStateOf(false) }
 
         var rating by remember { mutableIntStateOf(0) }

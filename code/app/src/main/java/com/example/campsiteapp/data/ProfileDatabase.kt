@@ -7,6 +7,7 @@ package com.example.campsiteapp.data
 
 import android.util.Log
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import com.example.campsiteapp.model.User
 import com.google.firebase.Firebase
 import com.google.firebase.firestore.firestore
@@ -112,5 +113,9 @@ class ProfileDatabase {
                 }
             }
         }
+    }
+
+    fun getProfiles(): SnapshotStateList<User>{
+        return(_profiles)
     }
 }

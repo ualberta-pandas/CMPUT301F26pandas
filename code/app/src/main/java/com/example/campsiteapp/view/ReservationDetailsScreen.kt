@@ -36,15 +36,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.IntentCompat
 import com.example.campsiteapp.controller.EntrantCampsiteController
+import com.example.campsiteapp.controller.EntrantCampsiteController.toggleChatScreen
 import com.example.campsiteapp.model.Campsite
-import com.example.campsiteapp.model.Lottery
 import com.example.campsiteapp.model.Reservation
 import com.example.campsiteapp.ui.theme.CampsiteAppTheme
 import com.example.campsiteapp.view.components.CampsiteDetailsCard
 import com.example.campsiteapp.view.components.EntrantScreenHeader
 
 /**
- * Activity that shows [ReservationDetailsView] for the reservation and lottery passed in its intent.
+ * Activity that shows [ReservationDetailsView] for the reservation and campsite passed in its intent.
  */
 class ReservationDetailsScreen : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -77,7 +77,7 @@ class ReservationDetailsScreen : ComponentActivity() {
 /**
  * Details of a confirmed booking with a button to cancel it.
  *
- * @param lottery lottery the booking was won from, whose campsite is shown.
+ * @param campsite campsite the booking is for.
  * @param onCancel called once the entrant confirms the cancellation.
  * @param onBack called when Back is pressed.
  */
@@ -119,6 +119,15 @@ fun ReservationDetailsView(
             modifier = Modifier.padding(16.dp),
         ) {
             Text(if (cancelled) "Cancelled" else "Cancel Reservation", fontSize = 20.sp)
+        }
+
+        Button(
+            onClick = { toggleChatScreen(context, "", campsite.ownerId) },
+            shape = RoundedCornerShape(50),
+            colors = ButtonDefaults.buttonColors(containerColor = Color.Gray, contentColor = Color.White),
+            modifier = Modifier.padding(16.dp),
+        ) {
+            Text("Message Owner", fontSize = 20.sp)
         }
     }
 

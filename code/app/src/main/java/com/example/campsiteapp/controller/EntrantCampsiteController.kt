@@ -1,23 +1,21 @@
 package com.example.campsiteapp.controller
 
-
 import android.content.Context
 import android.content.Intent
-import android.util.Log
 import com.example.campsiteapp.data.CampsitesDatabase
-import com.example.campsiteapp.model.Lottery
 import com.example.campsiteapp.data.LotteryDatabase
 import com.example.campsiteapp.model.Campsite
+import com.example.campsiteapp.model.Lottery
 import com.example.campsiteapp.model.Quad
 import com.example.campsiteapp.model.Reservation
 import com.example.campsiteapp.model.ReservationDatabase
 import com.example.campsiteapp.model.ReservationStatus
 import com.example.campsiteapp.view.AdminActivity
-
 import com.example.campsiteapp.view.CampsiteDetailsScreen
 import com.example.campsiteapp.view.CampsiteListScreen
-import com.example.campsiteapp.view.OwnerActivity
 import com.example.campsiteapp.view.EntrantHomeScreen
+import com.example.campsiteapp.view.MessagesActivity
+import com.example.campsiteapp.view.OwnerActivity
 import com.example.campsiteapp.view.ProfileActivity
 import com.example.campsiteapp.view.ReservationDetailsScreen
 import java.time.LocalDate
@@ -26,6 +24,9 @@ import java.time.format.DateTimeFormatter
 
 object EntrantCampsiteController {
 
+    private val fmt = DateTimeFormatter.ofPattern("yyyy-MM-dd")
+    private val dmy = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+
     private val lotteryDB = LotteryDatabase()
     private val reservationDB = ReservationDatabase()
 
@@ -33,21 +34,16 @@ object EntrantCampsiteController {
 
     private val campsitesDatabase = CampsitesDatabase()
 
-
     private val campsites: List<Campsite> get() = campsitesDatabase.campsites
     private val reservations: List<Reservation> get() = reservationDB.reservations
 
 
     /**
-    Returns a list of the lotteries that have their campsites matching
-    the user result.
+     * Returns the campsites that match the user's search.
      **/
     fun getResultsBySearch(searchResult: Quad<String, String, String, String>): List<Campsite> {
         val (name, location, dates, occupancy) = searchResult
         val minOccupancy = occupancy.toIntOrNull()
-
-        val fmt = DateTimeFormatter.ofPattern("yyyy-MM-dd")   // the one format
-        val dmy = DateTimeFormatter.ofPattern("dd/MM/yyyy")   // only used to read dd/MM/yyyy dates
 
         // search dates -> yyyy-MM-dd
         val parts = dates.split(" - ")
@@ -71,9 +67,8 @@ object EntrantCampsiteController {
         }
     }
 
-    fun getLotteriesById(deviceId: String): List<Lottery>{
+    fun getLotteriesById(deviceId: String): List<Lottery> {
         val newLotteries = mutableListOf<Lottery>()
-
 
         for (lottery in lotteries) {
             val lotteryInId: String? = lottery.waitlist.firstOrNull { it == deviceId }
@@ -107,7 +102,7 @@ object EntrantCampsiteController {
             ?.let { EntrantOfferController.entrantRejectOfferHandler(reservation.entrantId, it) }
     }
 
-    fun toggleSearchResultsScreen(context: Context, userSearch: Quad<String,String,String, String>){
+    fun toggleSearchResultsScreen(context: Context, userSearch: Quad<String, String, String, String>) {
         val intent = Intent(context, CampsiteListScreen::class.java)
         intent.putExtra("search", userSearch.first)
         intent.putExtra("location", userSearch.second)
@@ -117,8 +112,8 @@ object EntrantCampsiteController {
     }
 
     private fun toDate(text: String): LocalDate =
-        runCatching { LocalDate.parse(text.trim(), DateTimeFormatter.ofPattern("yyyy-MM-dd")) }
-            .recoverCatching { LocalDate.parse(text.trim(), DateTimeFormatter.ofPattern("dd/MM/yyyy")) }
+        runCatching { LocalDate.parse(text.trim(), fmt) }
+            .recoverCatching { LocalDate.parse(text.trim(), dmy) }
             .getOrDefault(LocalDate.MIN)
 
     fun toggleCampsiteDetailsScreen(context: Context, campsite: Campsite) {
@@ -156,13 +151,30 @@ object EntrantCampsiteController {
 
     fun toggleProfileScreen(context: Context, deviceId: String = "") {
         val intent = Intent(context, ProfileActivity::class.java)
+        intent.putExtra("ROLE", "Entrant")
+        if (deviceId != "") {
+            intent.putExtra("DEVICE_ID", deviceId)
+        }
+        context.startActivity(intent)
+    }
+
+    fun toggleMessagesScreen(context: Context, deviceId: String) {
+        val intent = Intent(context, MessagesActivity::class.java)
+        intent.putExtra("DEVICE_ID", deviceId)
+        context.startActivity(intent)
+    }
+
+    fun toggleChatScreen(context: Context, deviceId: String = "", targetDeviceId: String) {
+        val intent = Intent(context, ProfileActivity::class.java)
+        if (deviceId != "") {
+            intent.putExtra("DEVICE_ID", deviceId)
+        }
+        intent.putExtra("TARGET_DEVICE_ID", targetDeviceId)
         context.startActivity(intent)
     }
 
     fun toggleOwnerScreen(context: Context) {
-
         context.startActivity(Intent(context, OwnerActivity::class.java))
-
     }
 
     fun toggleMenuScreen(context: Context) {
