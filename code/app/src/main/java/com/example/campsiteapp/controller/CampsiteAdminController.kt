@@ -1,5 +1,5 @@
 /*
- * Admin actions on campsites: browsing and removing listings and their ratings.
+ * Admin actions on campsites: browsing and removing listings and their ratings and reviews.
  *
  * Outstanding issues:
  * - Removing a campsite leaves its "ratings" subcollection behind, since
@@ -17,15 +17,16 @@ import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.firestore
 
 /**
- * A rating left on a campsite.
+ * A rating left on a campsite, with the review written alongside it.
  *
  * @property raterId device ID of the user who rated, which is also the id of the rating document.
  * @property stars number of stars given.
+ * @property review written review, or blank if they only left stars.
  */
-data class CampsiteRating(val raterId: String, val stars: Int)
+data class CampsiteRating(val raterId: String, val stars: Int, val review: String = "")
 
 /**
- * Lets an admin browse and remove campsites and their ratings.
+ * Lets an admin browse and remove campsites and their ratings and reviews.
  *
  * @param campsitesDatabase where campsites are stored.
  */
@@ -65,7 +66,8 @@ class CampsiteAdminController(private val campsitesDatabase: CampsitesDatabase) 
                 }
                 _ratings.clear()
                 snapshots?.documents?.forEach { document ->
-                    document.getLong("stars")?.let { _ratings.add(CampsiteRating(document.id, it.toInt())) }
+                    val stars = document.getLong("stars") ?: return@forEach
+                    _ratings.add(CampsiteRating(document.id, stars.toInt(), document.get("review") as? String ?: ""))
                 }
             }
     }
@@ -100,7 +102,21 @@ class CampsiteAdminController(private val campsitesDatabase: CampsitesDatabase) 
         }.addOnFailureListener(onFailure)
     }
 
-    private companion object {
-        const val TAG = "CampsiteAdminController"
+    /**
+     * Replaces the written review of [rating] on the campsite with [campsiteId] with
+     * [REMOVED_REVIEW]. The stars stay, so the campsite's rating totals don't change.
+     *
+     * @param onFailure called if the removal fails.
+     */
+    fun removeReview(campsiteId: String, rating: CampsiteRating, onFailure: (Exception) -> Unit) {
+        campsitesRef.document(campsiteId).collection("ratings").document(rating.raterId)
+            .update("review", REMOVED_REVIEW)
+            .addOnFailureListener(onFailure)
+    }
+
+    companion object {
+        /** Shown to everyone in place of a review an admin removed. */
+        const val REMOVED_REVIEW = "An admin removed this review."
+        private const val TAG = "CampsiteAdminController"
     }
 }
