@@ -32,12 +32,12 @@ object EntrantOfferController {
         reservation that it created.
         Uses lottery.bookingStartDate, and lottery.bookingEndDate as the start and end date
      **/
-    fun entrantAcceptOfferHandler(deviceId: String, lottery: Lottery): Reservation {
+    fun entrantAcceptOfferHandler(deviceId: String, lottery: Lottery, startDate: String, endDate: String): Reservation {
         val reservation = Reservation(
             entrantId = deviceId,
             lotteryId = lottery.id,
-            startDate = lottery.bookingStartDate,
-            endDate = lottery.bookingEndDate,
+            startDate = startDate,
+            endDate = endDate,
             status = ReservationStatus.ACCEPTED,
             campsite = lottery.campsite
         )
