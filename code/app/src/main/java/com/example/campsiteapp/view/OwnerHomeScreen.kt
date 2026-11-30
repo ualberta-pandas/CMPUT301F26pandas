@@ -48,6 +48,7 @@ import com.example.campsiteapp.controller.OwnerReservationsController
 import com.example.campsiteapp.data.CampsitesDatabase
 import com.example.campsiteapp.data.DeviceIDs
 import com.example.campsiteapp.data.LotteryDatabase
+import com.example.campsiteapp.data.ProfileDatabase
 import com.example.campsiteapp.model.Owner
 import com.example.campsiteapp.model.ReservationDatabase
 
@@ -66,7 +67,8 @@ fun OwnerHomeScreen(
     val tabs = listOf("Manage", "Lottery", "Reservations")
     var selectedIndex by remember { mutableIntStateOf(0) }
     val lotteryController = remember(lotteryDatabase) { LotteryController(lotteryDatabase) }
-
+    val reservationDatabase = remember { ReservationDatabase() }
+    val profileDatabase = remember { ProfileDatabase() }
     val context = LocalContext.current
 
     Log.d("DEVICE", "deviceId=$deviceId")
@@ -128,7 +130,9 @@ fun OwnerHomeScreen(
 
                     campsitesDatabase.updateCampsite(old, new)
 
-                })
+                },
+                reservations = reservationDatabase.reservations
+            )
 
             // Owners see lotteries they created or that include any of their campsites.
             1 -> if (deviceId.isNotEmpty()) LotteryOwnerScreen().LotteryList(
@@ -139,6 +143,7 @@ fun OwnerHomeScreen(
                 },
                 campsites = campsitesDatabase.campsites,
                 currentOwnerId = deviceId,
+                profiles = profileDatabase.getProfiles(),
                 onCreateLottery = { lotteryController.createLottery(it) },
                 onUpdateLottery = { lotteryController.updateLottery(it) }
             )

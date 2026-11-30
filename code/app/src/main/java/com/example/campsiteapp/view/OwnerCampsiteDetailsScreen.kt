@@ -10,9 +10,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Share
@@ -37,12 +40,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import com.example.campsiteapp.controller.OwnerCampsiteController
 import com.example.campsiteapp.model.Campsite
+import com.example.campsiteapp.model.Reservation
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.GoogleMap
@@ -60,7 +65,8 @@ class OwnerCampsiteDetailsScreen {
     fun CampsiteDetailsScreen(
         onDismissRequest: () -> Unit,
         selectedCampsiteDetails: Campsite?,
-        onEditCampsite: (Campsite, Campsite) -> Unit
+        onEditCampsite: (Campsite, Campsite) -> Unit,
+        bookedReservations: List<Reservation> = emptyList()
     ) {
         Column(
             modifier = Modifier.fillMaxWidth()
@@ -70,6 +76,7 @@ class OwnerCampsiteDetailsScreen {
             ) {
                 Column(
                     modifier = Modifier.fillMaxSize()
+                        .verticalScroll(rememberScrollState())
                 ) {
 
                     Spacer(modifier = Modifier.height(10.dp))
@@ -312,6 +319,48 @@ class OwnerCampsiteDetailsScreen {
                                 ),
                             readOnly = true
                         )
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    Text(
+                        text = "Currently Booked Dates",
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.testTag("bookedDatesHeader")
+                    )
+
+                    if (bookedReservations.isEmpty()) {
+                        Text(
+                            text = "No currently booked dates",
+                            color = Color.Gray,
+                            modifier = Modifier.testTag("noBookedDates")
+                        )
+                    } else {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("bookedDatesList")
+                        ) {
+                            bookedReservations.forEachIndexed { index, reservation ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .border(1.dp, Color.Black, RoundedCornerShape(12.dp))
+                                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                                        .testTag("bookedDateRow_$index"),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text("${reservation.startDate} - ${reservation.endDate}")
+                                    if (reservation.entrantId.isNotBlank()) {
+                                        Text(
+                                            text = "Entrant: ${reservation.entrantId.take(8)}",
+                                            color = Color.Gray
+                                        )
+                                    }
+                                }
+                            }
+                        }
 
                         Button(
                             onClick = { showDatePicker = true },

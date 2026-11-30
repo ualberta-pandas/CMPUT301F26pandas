@@ -13,6 +13,7 @@ import com.example.campsiteapp.model.Message
 import com.google.firebase.Firebase
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue.serverTimestamp
+import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.firestore
@@ -28,7 +29,7 @@ import kotlin.collections.List
  *
  * Access, create, and modify chat documents and their nested message documents
  */
-class MessagesDatabase{
+class MessagesDatabase (private val db: FirebaseFirestore = Firebase.firestore) {
     /**
      * Get updated chats for a user
      *
@@ -220,7 +221,7 @@ class MessagesDatabase{
     suspend fun addMessageToChat(chat: Chat, message: Message) {
         val chatRef = chatsRef.document(chat.chatId)
 
-        Firebase.firestore.batch().apply {
+        db.batch().apply {
             val newMessageRef = chatRef.collection("messages").document()
             //keeping timestamp consistent across chat and message without having to update chat with new message timestamp
             set(newMessageRef, message)
@@ -339,7 +340,7 @@ class MessagesDatabase{
                 return true
             }
 
-            val batch = Firebase.firestore.batch()
+            val batch = db.batch()
 
             for (message in snapshot.documents) {
                 batch.delete(message.reference)
@@ -355,7 +356,7 @@ class MessagesDatabase{
     }
 
     private val _chats = mutableStateListOf<Chat>()
-    private val chatsRef = Firebase.firestore.collection("chats")
+    private val chatsRef = db.collection("chats")
 
     private var listener: ListenerRegistration? = null
 
