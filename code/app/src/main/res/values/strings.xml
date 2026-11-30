@@ -50,4 +50,10 @@
     <string name="uploaded_by">Uploaded by</string>
     <string name="remove_image_title">Remove Image</string>
     <string name="remove_image_message">Are you sure you want to remove this image?</string>
+
+    <!-- Message logs -->
+    <string name="message_logs_title">Message Logs</string>
+    <string name="message_log_title">Message Log</string>
+    <string name="chat_between">%1$s and %2$s</string>
+    <string name="sent_at">" at %1$s:"</string>
 </resources>
