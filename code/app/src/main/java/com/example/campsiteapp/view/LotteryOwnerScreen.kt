@@ -1,59 +1,72 @@
 package com.example.campsiteapp.view
 
+import android.provider.Settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.campsiteapp.helper.formatDate
-import com.example.campsiteapp.model.Campsite
-import java.text.SimpleDateFormat
-import java.util.Locale
-import java.util.TimeZone
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.campsiteapp.controller.NotificationRepository
+import com.example.campsiteapp.model.Campsite
 import com.example.campsiteapp.model.Lottery
-
+import kotlinx.coroutines.launch
 
 /**
  * Owner's view of lotteries
  *
  * Lists every lottery with the campsite it is for, its waitlist and
  * booking periods, number of winners, waitlist capacity, and status.
- * Does not handle creating and editing
  */
 class LotteryOwnerScreen {
+
     @Composable
     fun LotteryList(
         lotteries: List<Lottery>,
         campsites: List<Campsite>,
         onCreateLottery: (Lottery) -> String?,
-        onUpdateLottery: (Lottery) -> String?
+        onUpdateLottery: (Lottery) -> String?,
+        deviceId: String? = null
     ) {
+        val context = LocalContext.current
+        val resolvedDeviceId = remember(deviceId, context) {
+            deviceId ?: Settings.Secure.getString(
+                context.contentResolver,
+                Settings.Secure.ANDROID_ID
+            ).orEmpty()
+        }
+        val notificationRepo = remember { NotificationRepository() }
         val campsiteNames = campsites.associate { it.id to it.name }
         var creating by remember { mutableStateOf(false) }
         var editing by remember { mutableStateOf<Lottery?>(null) }
 
         Box(modifier = Modifier.fillMaxSize()) {
-            if(lotteries.isEmpty()) {
+            if (lotteries.isEmpty()) {
                 Text(
                     text = "No lotteries yet",
                     modifier = Modifier
@@ -67,8 +80,14 @@ class LotteryOwnerScreen {
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    items(lotteries) { lottery ->
-                        LotteryCard(lottery, campsiteNames) { editing = lottery }
+                    items(lotteries, key = { it.id }) { lottery ->
+                        LotteryCard(
+                            lottery = lottery,
+                            campsiteNames = campsiteNames,
+                            deviceId = resolvedDeviceId,
+                            notificationRepo = notificationRepo,
+                            onClick = { editing = lottery }
+                        )
                     }
                 }
             }
@@ -84,7 +103,7 @@ class LotteryOwnerScreen {
             }
         }
 
-        if(creating || editing != null) {
+        if (creating || editing != null) {
             val lotteryBeingEdited = editing
             val close = { creating = false; editing = null }
 
@@ -96,7 +115,7 @@ class LotteryOwnerScreen {
                     initial = lotteryBeingEdited,
                     campsites = campsites,
                     onSave = { lottery ->
-                        if(lotteryBeingEdited == null) {
+                        if (lotteryBeingEdited == null) {
                             onCreateLottery(lottery)
                         } else {
                             onUpdateLottery(lottery)
@@ -113,8 +132,14 @@ class LotteryOwnerScreen {
 private fun LotteryCard(
     lottery: Lottery,
     campsiteNames: Map<String, String>,
+    deviceId: String,
+    notificationRepo: NotificationRepository,
     onClick: () -> Unit
 ) {
+    val scope = rememberCoroutineScope()
+    var isSending by remember { mutableStateOf(false) }
+    var feedbackMessage by remember { mutableStateOf<String?>(null) }
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -135,8 +160,42 @@ private fun LotteryCard(
                 "Waitlist: ${if (lottery.waitlistMax == 0) "No limit" else lottery.waitlistMax}",
                 modifier = Modifier.testTag("lotteryWaitlist")
             )
-            if(lottery.status.isNotBlank()) {
+            if (lottery.status.isNotBlank()) {
                 Text("Status: ${lottery.status}")
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Button(
+                onClick = {
+                    scope.launch {
+                        isSending = true
+                        notificationRepo.notifyLotteryWaitlisters(
+                            lotteryId = lottery.id,
+                            ownerDeviceId = deviceId
+                        ).onSuccess { count ->
+                            feedbackMessage = if (count > 0) {
+                                "Notified $count waitlister(s)."
+                            } else {
+                                "No matching campsites or waitlisters found."
+                            }
+                        }.onFailure { e ->
+                            feedbackMessage = "Failed: ${e.localizedMessage}"
+                        }
+                        isSending = false
+                    }
+                },
+                enabled = !isSending && deviceId.isNotBlank()
+            ) {
+                Text(if (isSending) "Sending..." else "Notify Waitlisters")
+            }
+
+            feedbackMessage?.let { msg ->
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = msg,
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
         }
     }
@@ -173,6 +232,7 @@ private fun LotteryListPreview() {
             Campsite(id = "b", name = "Cooking Lake Site")
         ),
         onCreateLottery = { null },
-        onUpdateLottery = { null }
+        onUpdateLottery = { null },
+        deviceId = "preview_device_id"
     )
 }
