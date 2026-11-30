@@ -1,5 +1,6 @@
 package com.example.campsiteapp.view
 
+import android.app.Activity
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -41,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -53,6 +55,7 @@ import com.example.campsiteapp.controller.EntrantCampsiteController
 
 import com.example.campsiteapp.controller.EntrantCampsiteController.toggleSearchResultsScreen
 import com.example.campsiteapp.controller.EntrantCampsiteController.toggleCampsiteDetailsScreen
+import com.example.campsiteapp.view.components.EntrantScreenHeader
 import java.time.LocalDate
 
 private val pill = RoundedCornerShape(50)
@@ -83,12 +86,8 @@ class CampsiteListScreen : ComponentActivity() {
                             toggleCampsiteDetailsScreen(this@CampsiteListScreen, lotteryId)
                             finish()
                         },
-
+                        context = this@CampsiteListScreen,
                         lotteries = EntrantCampsiteController.getResultsBySearch(searchResult), // Know that campsites is based on the lottery database
-                        openProfileScreen = { EntrantCampsiteController.toggleProfileScreen(this@CampsiteListScreen) },
-                        openAdminScreen = { EntrantCampsiteController.toggleAdminScreen(this@CampsiteListScreen) },
-                        openOwnerScreen = { EntrantCampsiteController.toggleOwnerScreen(this@CampsiteListScreen) },
-                        openMenuScreen = {EntrantCampsiteController.toggleMenuScreen(this@CampsiteListScreen)},
                     )
 
                 }
@@ -105,19 +104,11 @@ fun CampsiteListView(
     modifier: Modifier = Modifier,
     updateByUserSearch: (search: Triple<String, String, String>) -> Unit,
     onLotteryClick: (String) -> Unit,
-
-    openProfileScreen: () -> Unit, // confirm if the user should be able to open their profile screen from here
-    openOwnerScreen: () -> Unit,
-    openAdminScreen: () -> Unit,
-    openMenuScreen: () -> Unit,
-
+    context: Activity,
     lotteries: List<Lottery>,
 ) {
-    var entrantSearch by remember { mutableStateOf("") }
     var availableDates by remember { mutableStateOf("Select Dates") }
     var guestCount by remember { mutableStateOf("Guest Count") }
-    val filters = Triple(entrantSearch,availableDates,guestCount)
-    var menuOpen by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier.fillMaxSize()
@@ -126,76 +117,12 @@ fun CampsiteListView(
     ) {
         Spacer(modifier = Modifier.height(5.dp))
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Box {
-                IconButton(onClick = { menuOpen = true }) {
-                    Icon(
-                        imageVector = Icons.Default.Menu,
-                        contentDescription = "Menu"
-                    )
-                }
+        EntrantScreenHeader(
+            context = context,
+            modifier = Modifier,
+            updateByUserSearch = updateByUserSearch
+        )
 
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    DropdownMenuItem(
-                        text = { Text("Admin") },
-                        onClick = {
-                            menuOpen = false
-                            openAdminScreen()
-                        }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Owner") },
-                        onClick = {
-                            menuOpen = false
-                            openOwnerScreen()
-                        }
-                    )
-
-                    DropdownMenuItem(
-                        text = { Text("Main Menu") },
-                        onClick = {
-                            menuOpen = false
-                            openMenuScreen()
-                        }
-                    )
-                }
-            }
-
-            BasicTextField(
-                value = entrantSearch,
-                onValueChange = { entrantSearch = it },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { updateByUserSearch(filters) }),
-                textStyle = TextStyle(fontSize = 14.sp, color = Color.Black),
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 16.dp)
-                    .border(1.dp, Color.LightGray, pill)
-                    .padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
-                decorationBox = { innerTextField ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(modifier = Modifier.weight(1f)) {
-                            if (entrantSearch.isEmpty()) {
-                                Text("search campsites", color = Color.Gray, fontSize = 14.sp)
-                            }
-                            innerTextField()
-                        }
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = "Search",
-                            modifier = Modifier.size(20.dp)
-                                .clickable(
-                                    onClick = {updateByUserSearch(filters)}
-                                )
-                        )
-                    }
-                }
-            )
-        }
 
         Spacer(modifier = Modifier.height(8.dp))
 
