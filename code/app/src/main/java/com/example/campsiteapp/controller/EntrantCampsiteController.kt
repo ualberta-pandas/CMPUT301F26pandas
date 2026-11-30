@@ -30,9 +30,10 @@ object EntrantCampsiteController {
     private val lotteries: List<Lottery> get() = lotteryDB.lotteries
     private val reservations: List<Reservation> get() = reservationDB.reservations
 
+
     /**
      Returns a list of the lotteries that have their campsites matching
-     the user result. filters campsites by lotteries (quote AI specifically for the Kotlin regex)
+     the user result. Probably going to be done by some regex
      **/
     fun getResultsBySearch(searchResult: Triple<String, String, String>): List<Pair<Lottery, Campsite>> {
         val name = searchResult.first.trim()
@@ -49,6 +50,7 @@ object EntrantCampsiteController {
                 .map { c -> lottery to c }
         }
     }
+
     fun getLotteriesById(deviceId: String): List<Lottery>{
         val newLotteries = mutableListOf<Lottery>()
 

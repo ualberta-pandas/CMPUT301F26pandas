@@ -29,7 +29,10 @@ fun MultipleLotteryCard(
 ) {
     val status = getTextAttributes(lottery)
     val maxGuests = campsites.maxOfOrNull { it.occupancy }?.toInt() ?: 0
-    val avgRating = if (campsites.isEmpty()) 0.0 else campsites.map { it.rating }.average()
+    val totalCount = campsites.sumOf { it.ratingCount }
+    val ratingText = if (totalCount > 0)
+        "%.1f/5".format(campsites.sumOf { it.ratingSum }.toDouble() / totalCount)
+    else "No rating yet"
 
     Box(
         modifier = Modifier
@@ -43,7 +46,7 @@ fun MultipleLotteryCard(
                 campsites.joinToString { it.name },
                 fontSize = 12.sp, color = Color.Gray, maxLines = 1, overflow = TextOverflow.Ellipsis
             )
-            Text("Maximum up to $maxGuests - ${"%.1f".format(avgRating)} stars", fontSize = 12.sp)
+            Text("Maximum up to $maxGuests - $ratingText", fontSize = 12.sp)
             Text("Available ${lottery.bookingStartDate} - ${lottery.bookingEndDate}", fontSize = 12.sp)
             Text(
                 text = "${status.first} - multiple lottery",

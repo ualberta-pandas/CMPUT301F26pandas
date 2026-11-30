@@ -81,13 +81,19 @@ fun CampsiteDetailsCard(
             )
         }
 
+        val averageRating = if (campsite.ratingCount > 0) {
+            "%.1f".format(campsite.ratingSum.toDouble() / campsite.ratingCount)
+        } else {
+            "0.0"
+        }
+
         Text(
             text = """
-                    ${campsite.name}
-                    ${campsite.location}
-                    ${campsite.occupancy} people maximum occupancy
-                    ${campsite.rating}/5 ★
-                """.trimIndent(),
+                ${campsite.name}
+                ${campsite.location}
+                ${campsite.occupancy} people maximum occupancy
+                $averageRating/5 ★
+            """.trimIndent(),
             fontSize = 12.sp,
 
             modifier = Modifier

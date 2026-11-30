@@ -1,7 +1,6 @@
 package com.example.campsiteapp.data
 
 import androidx.compose.runtime.mutableStateListOf
-import com.example.campsiteapp.model.Campsite
 import com.example.campsiteapp.model.Lottery
 import com.google.firebase.Firebase
 import com.google.firebase.firestore.firestore

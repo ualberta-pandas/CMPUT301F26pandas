@@ -26,6 +26,9 @@ fun CampsiteCard(lottery: Lottery,
                  campsite: Campsite
 ){
     val status: Pair<String, Color> = getTextAttributes(lottery)
+    val ratingText = if (campsite.ratingCount > 0)
+        "%.1f/5".format(campsite.ratingSum.toDouble() / campsite.ratingCount)
+    else "No rating yet"
 
     Box(modifier = Modifier
         .size(width = 350.dp, height = 170.dp)
@@ -40,8 +43,7 @@ fun CampsiteCard(lottery: Lottery,
         ){
             Text(text = campsite.name, fontSize = 18.sp)
             Text(text = campsite.address, fontSize = 12.sp, color = Color.Gray)
-            Text(text = "Maximum ${campsite.occupancy} - ${campsite.rating} stars",
-                fontSize = 12.sp)
+            Text(text = "Maximum ${campsite.occupancy} - $ratingText", fontSize = 12.sp)
             Text(text = "Available from ${campsite.startDate}", fontSize = 12.sp)
 
             Text(
