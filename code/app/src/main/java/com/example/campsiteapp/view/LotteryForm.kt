@@ -48,6 +48,7 @@ fun LotteryForm(
     var capacity by remember(initial) { mutableStateOf(initial?.waitlistMax?.toString() ?: "")}
     var error by remember { mutableStateOf<String?>(null) }
 
+    /*
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
@@ -164,6 +165,8 @@ fun LotteryForm(
             }
         }
     }
+
+     */
 }
 
 @Preview(showBackground = true)

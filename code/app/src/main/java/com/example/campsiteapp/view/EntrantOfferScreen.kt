@@ -43,6 +43,9 @@ class EntrantOfferScreen : ComponentActivity() {
         // TODO: get these from your controllers / intent
         val lottery = IntentCompat.getSerializableExtra(intent, "lottery", Lottery::class.java)
             ?: error("EntrantOfferScreen needs a lottery extra")
+
+        val campsite = IntentCompat.getSerializableExtra(intent, "campsite", Campsite::class.java)
+            ?: error("EntrantOfferScreen needs a lottery extra")
         val hasOffer = intent.getBooleanExtra("hasOffer", false)
 
         setContent {
@@ -55,6 +58,7 @@ class EntrantOfferScreen : ComponentActivity() {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     if (deviceId.isNotEmpty()) EntrantOfferView(
                         lottery = lottery,
+                        campsite = campsite,
                         hasOffer = hasOffer,
                         deviceId = deviceId,
 
@@ -193,7 +197,7 @@ fun EntrantOfferView(
                 }
             }
 
-            AcceptRejectOffer(lottery, acceptUserOffer, rejectUserOffer,
+            AcceptRejectOffer(lottery, campsite, acceptUserOffer, rejectUserOffer,
                 offerAccepted = offerAccepted,
                 offerRejected = offerRejected,
                 deviceId = deviceId,
@@ -217,7 +221,8 @@ fun EntrantOfferView(
 @Composable
 fun AcceptRejectOffer(
     lottery: Lottery,
-    acceptUserOffer: (deviceId: String, lottery: Lottery, startDate: String, endDate: String) -> Reservation,
+    campsite: Campsite,
+    acceptUserOffer: (deviceId: String, lottery: Lottery, campsite: Campsite, startDate: String, endDate: String) -> Reservation,
     rejectUserOffer: (String, Lottery) -> Unit,
 
     offerAccepted: MutableState<Boolean>,
@@ -250,7 +255,7 @@ fun AcceptRejectOffer(
             onClick = {
                 offerAccepted.value = true
                 offerRejected.value = false
-                reservation.value = acceptUserOffer(deviceId, lottery, startDate, endDate)
+                reservation.value = acceptUserOffer(deviceId, lottery, campsite, startDate, endDate)
             },
             shape = pill,
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB5C7BE)),

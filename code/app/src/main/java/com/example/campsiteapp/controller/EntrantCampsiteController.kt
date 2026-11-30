@@ -94,16 +94,13 @@ object EntrantCampsiteController {
         context.startActivity(intent)
     }
 
-    fun toggleCampsiteDetailsScreen(context: Context, lotteryId: String){
+    fun toggleCampsiteDetailsScreen(context: Context, lotteryId: String, campsiteId: String) {
+        val lottery = lotteries.firstOrNull { it.id == lotteryId } ?: return
+        val campsite = getCampsiteById(campsiteId) ?: return
+
         val intent = Intent(context, CampsiteDetailsScreen::class.java)
-
-        var lottery: Lottery? = lotteries.firstOrNull{ it.id == lotteryId }
-
-        if (lottery == null){
-            return Unit
-        }
-
         intent.putExtra("lottery", lottery)
+        intent.putExtra("campsite", campsite)
         context.startActivity(intent)
     }
 

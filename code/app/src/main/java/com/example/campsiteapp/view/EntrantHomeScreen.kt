@@ -63,6 +63,7 @@ import java.util.Date
 import java.util.Locale
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.campsiteapp.model.Entrant
 import com.example.campsiteapp.model.Reservation
 import com.example.campsiteapp.view.components.EntrantScreenHeader
 import com.example.campsiteapp.view.components.cards.CampsiteCard
@@ -90,12 +91,12 @@ class EntrantHomeScreen : ComponentActivity() {
                         },
                         deviceId = deviceId,
 
-                        openEntrantOfferScreen = {lottery, hasOffer ->
-                            EntrantOfferController.toggleOfferScreen(this@EntrantHomeScreen, lottery, hasOffer)
+                        openEntrantOfferScreen = {lottery, campsite, hasOffer ->
+                            EntrantOfferController.toggleOfferScreen(this@EntrantHomeScreen, lottery, campsite, hasOffer)
                         },
 
                         openReservationDetailsScreen = { reservation ->
-                            EntrantCampsiteController.toggleReservationDetailsScreen(this@EntrantHomeScreen, reservation, reservation.campsite.id)
+                            EntrantCampsiteController.toggleReservationDetailsScreen(this@EntrantHomeScreen, reservation, reservation.campsiteId)
                         },
 
                         openPastReservationsScreen = {
@@ -117,7 +118,7 @@ fun EntrantHomeScreenView(
     deviceId: String,
 
     context: Activity,
-    openEntrantOfferScreen: (lottery: Lottery, hasOffer: Boolean) -> Unit,
+    openEntrantOfferScreen: (lottery: Lottery, campsite: Campsite,  hasOffer: Boolean) -> Unit,
     openReservationDetailsScreen: (Reservation) -> Unit,
     openPastReservationsScreen: () -> Unit
 ) {
@@ -272,7 +273,17 @@ fun EntrantHomeScreenView(
             lotteries = lotteries,
             onClickEvent = { lottery ->
                 val hasOffer: Boolean = deviceId in lottery.winners
-                openEntrantOfferScreen(lottery, hasOffer)
+
+                // Not a multiple lottery
+                if (lottery.campsiteIds.size == 1){
+                    val campsite: Campsite? = EntrantCampsiteController.getCampsiteById(lottery.campsiteIds[0])
+                    if (campsite != null){
+                        openEntrantOfferScreen(lottery, campsite, hasOffer)
+                    }
+                } else {
+                    // TODO: Multiple Lottery selection
+                }
+
             },
             getTextAttributes = { lottery ->
                 if (deviceId in lottery.winners) {
@@ -381,12 +392,12 @@ fun DisplayBookingsAsCards(
 
     Column(
         modifier = modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.Top,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
 
     ){
         reservations.forEach { reservation ->
-            val campsite: Campsite? = reservation.campsite // Reservation needs to fetch the campsite, and then I need to call
+            val campsite: Campsite? = EntrantCampsiteController.getCampsiteById(reservation.campsiteId)
 
             Box(
                 modifier = Modifier
@@ -404,7 +415,7 @@ fun DisplayBookingsAsCards(
                         text = "Maximum ${campsite?.occupancy ?: ""} - ${campsite?.rating ?: ""} stars",
                         fontSize = 12.sp
                     )
-                    Text(text = "Available from ${campsite?.startDate ?: ""}", fontSize = 12.sp)
+                    Text(text = "Camping ${reservation.startDate} - ${reservation.endDate}", fontSize = 12.sp)
 
                     val status: Pair<String, Color> = Pair(
                         "Booked - Cancel Before ${campsite?.startDate ?: ""}",
@@ -443,7 +454,7 @@ fun DisplayCampsitesAsCards(modifier: Modifier = Modifier,
             val campsiteList: List<Campsite> = lottery.campsiteIds.mapNotNull { EntrantCampsiteController.getCampsiteById(it) }
             val status: Pair<String, Color> = getTextAttributes(lottery)
 
-            if (campsiteList.size > 1){
+            if (campsiteList.size == 1){
                 CampsiteCard(lottery, onClickEvent, getTextAttributes, campsiteList[0])
             } else {
                 MultipleLotteryCard()

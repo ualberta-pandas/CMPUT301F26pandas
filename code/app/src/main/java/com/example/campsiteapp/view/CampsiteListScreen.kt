@@ -79,9 +79,8 @@ class CampsiteListScreen : ComponentActivity() {
                             toggleSearchResultsScreen(this@CampsiteListScreen, newSearch)
                             finish()
                         },
-                        onLotteryClick = {lotteryId ->
-                            toggleCampsiteDetailsScreen(this@CampsiteListScreen, lotteryId)
-                            finish()
+                        onLotteryClick = { lotteryId, campsiteId ->
+                            toggleCampsiteDetailsScreen(this@CampsiteListScreen, lotteryId, campsiteId)
                         },
 
                         lotteries = EntrantCampsiteController.getResultsBySearch(searchResult), // Know that campsites is based on the lottery database
@@ -104,7 +103,7 @@ class CampsiteListScreen : ComponentActivity() {
 fun CampsiteListView(
     modifier: Modifier = Modifier,
     updateByUserSearch: (search: Triple<String, String, String>) -> Unit,
-    onLotteryClick: (String) -> Unit,
+    onLotteryClick: (lotteryId: String, campsiteId: String) -> Unit,
 
     openProfileScreen: () -> Unit, // confirm if the user should be able to open their profile screen from here
     openOwnerScreen: () -> Unit,
@@ -229,10 +228,9 @@ fun CampsiteListView(
 
         val openIfOpen: (Lottery) -> Unit = { lottery ->
             if (lottery.lotteryEndDate >= LocalDate.now().toString()) {
-                onLotteryClick(lottery.id)
+                lottery.campsiteIds.firstOrNull()?.let { onLotteryClick(lottery.id, it) }
             }
         }
-
         DisplayCampsitesAsCards(
             Modifier, lotteries = lotteries,
             openIfOpen,

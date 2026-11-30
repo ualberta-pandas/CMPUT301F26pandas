@@ -30,9 +30,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
+import com.example.campsiteapp.controller.EntrantCampsiteController
 import com.example.campsiteapp.controller.ReservationController
 import com.example.campsiteapp.data.DeviceIDs
 import com.example.campsiteapp.model.Campsite
+
 import com.example.campsiteapp.model.Reservation
 import com.example.campsiteapp.model.ReservationStatus
 import com.example.campsiteapp.ui.theme.CampsiteAppTheme
@@ -85,6 +87,7 @@ fun PastReservationsView(reservations: List<Reservation>, onBack: () -> Unit) {
 
 @Composable
 private fun ReservationCard(reservation: Reservation) {
+    val campsite = EntrantCampsiteController.getCampsiteById(reservation.campsiteId)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -92,8 +95,8 @@ private fun ReservationCard(reservation: Reservation) {
             .border(1.dp, Color.LightGray, RoundedCornerShape(14.dp))
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
-        Text(reservation.campsite.name, fontSize = 18.sp)
-        Text(reservation.campsite.address, fontSize = 12.sp, color = Color.Gray)
+        Text(campsite?.name ?: "", fontSize = 18.sp)
+        Text(campsite?.address ?: "", fontSize = 12.sp, color = Color.Gray)
         Text("Camped ${reservation.startDate} - ${reservation.endDate}", fontSize = 12.sp)
         Text(
             reservation.status.displayText,
@@ -106,14 +109,14 @@ private fun ReservationCard(reservation: Reservation) {
 @Preview(showBackground = true)
 @Composable
 private fun PastReservationsViewPreview() {
-    val campsite = Campsite(name = "Red Deer Park", address = "1302 100, Red Deer, AB")
+    val campsiteId = "preview-campsite"
     CampsiteAppTheme {
         PastReservationsView(
             reservations = listOf(
-                Reservation("1", campsite, startDate = "01/08/2026", endDate = "04/08/2026"),
+                Reservation("1", campsiteId, startDate = "01/08/2026", endDate = "04/08/2026"),
                 Reservation(
                     "2",
-                    campsite.copy(name = "Dry Area Campsite", address = "123 Dry Forest st, Calgary, AB"),
+                    campsiteId,
                     startDate = "13/05/2026",
                     endDate = "15/05/2026",
                     status = ReservationStatus.CANCELLED,

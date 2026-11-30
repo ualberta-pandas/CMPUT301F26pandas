@@ -20,11 +20,11 @@ object EntrantOfferController {
     private val lotteryDB by lazy { LotteryDatabase() }
     private val reservationDB by lazy { ReservationDatabase() }
 
-    fun toggleOfferScreen(context: Context, lottery: Lottery, hasOffer: Boolean) {
-        val intent = Intent(context, EntrantOfferScreen::class.java).apply {
-            putExtra("hasOffer", hasOffer)
-            putExtra("lottery", lottery)
-        }
+    fun toggleOfferScreen(context: Context, lottery: Lottery, campsite: Campsite, hasOffer: Boolean) {
+        val intent = Intent(context, EntrantOfferScreen::class.java)
+        intent.putExtra("lottery", lottery)
+        intent.putExtra("campsite", campsite)
+        intent.putExtra("hasOffer", hasOffer)
         context.startActivity(intent)
     }
 
@@ -37,7 +37,7 @@ object EntrantOfferController {
         val reservation = Reservation(
             entrantId = deviceId,
             lotteryId = lottery.id,
-            campsite = campsite,
+            campsiteId = campsite.id,
             startDate = startDate,
             endDate = endDate,
             status = ReservationStatus.ACCEPTED,
@@ -70,8 +70,9 @@ object EntrantOfferController {
         AI was used to generate the rest (i.e. saving the .csv to the users phone)
      **/
     fun downloadUserOffer(context: Context, deviceId: String, reservation: Reservation): Uri? {
+        val campsite = EntrantCampsiteController.getCampsiteById(reservation.campsiteId)
         val csv = "campsite,location,entrant,start_date, end_date,status\n" +
-                "${reservation.campsite.name},${reservation.campsite.location}," +
+                "${campsite?.name},${campsite?.location}," +
                 "${reservation.entrantId},${reservation.startDate} , ${reservation.endDate},${reservation.status}"
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
