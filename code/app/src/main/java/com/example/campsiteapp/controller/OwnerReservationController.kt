@@ -65,6 +65,14 @@ class OwnerReservationsController {
         return newReservations
     }
 
-
-
+    fun getAcceptedReservationsForCampsite(
+        campsiteId: String,
+        allReservations: List<Reservation> = reservations
+    ): List<Reservation> {
+        if (campsiteId.isBlank()) return emptyList()
+        return allReservations.filter {
+            (it.campsiteId == campsiteId || it.campsite.id == campsiteId) &&
+                    it.status == ReservationStatus.ACCEPTED
+        }
+    }
 }
