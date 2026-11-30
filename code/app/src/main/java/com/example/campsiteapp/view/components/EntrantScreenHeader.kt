@@ -91,17 +91,21 @@ fun EntrantScreenHeader(
         }
 
 
-        IconButton(
-            modifier = Modifier.background(Color(0xFFE8DEF8), CircleShape),
-            onClick = {
-                EntrantCampsiteController.toggleProfileScreen(context)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            QrScannerButton()
+
+            IconButton(
+                modifier = Modifier.background(Color(0xFFE8DEF8), CircleShape),
+                onClick = {
+                    EntrantCampsiteController.toggleProfileScreen(context)
+                }
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Person,
+                    contentDescription = "Profile",
+                    tint = Color(0xFF4F378B)
+                )
             }
-        ) {
-            Icon(
-                imageVector = Icons.Default.Person,
-                contentDescription = "Profile",
-                tint = Color(0xFF4F378B)
-            )
         }
     }
 
