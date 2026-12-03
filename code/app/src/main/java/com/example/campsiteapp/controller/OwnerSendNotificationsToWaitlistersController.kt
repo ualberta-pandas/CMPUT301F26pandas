@@ -57,7 +57,7 @@ class NotificationRepository(
 
             for (site in embedded) {
                 if (site["ownerId"] == ownerDeviceId) {
-                    val label = (site["name"] ?: site["campsiteId"] ?: site["id"])?.toString()
+                    val label = (site["owner"] ?: site["campsiteId"] ?: site["id"])?.toString()
                     if (!label.isNullOrBlank()) ownedCampsiteNames.add(label)
                 }
             }

@@ -90,7 +90,14 @@ class EntrantHomeScreen : ComponentActivity() {
             CampsiteAppTheme {
                 val context = LocalContext.current
                 val deviceId by produceState(initialValue = "") {
-                    value = DeviceIDs(context).fetchDeviceId() ?: DeviceIDs(context).registerDeviceId()
+                    val id = try {
+                        DeviceIDs(context).fetchDeviceId() ?: DeviceIDs(context).registerDeviceId()
+                    } catch (e: Exception) {
+                        Log.e("OWNER", "fetchDeviceId failed", e)
+                        null
+                    }
+                    Log.d("OWNER", "fetchDeviceId returned: $id")
+                    value = id ?: ""
                 }
 
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
