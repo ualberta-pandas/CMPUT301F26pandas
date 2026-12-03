@@ -57,7 +57,7 @@ class NotificationRepository(
 
             for (site in embedded) {
                 if (site["ownerId"] == ownerDeviceId) {
-                    val label = (site["name"] ?: site["campsiteId"] ?: site["id"])?.toString()
+                    val label = (site["owner"] ?: site["campsiteId"] ?: site["id"])?.toString()
                     if (!label.isNullOrBlank()) ownedCampsiteNames.add(label)
                 }
             }
@@ -91,7 +91,7 @@ class NotificationRepository(
         // 3. Batch-write notifications matching NotificationItem schema
         val campsiteLabel = ownedCampsiteNames.joinToString(", ")
         val description = customMessage?.takeIf { it.isNotBlank() }
-            ?: "A spot opened up for $campsiteLabel in $lotteryName!"
+            ?: "A spot opened up for $campsiteLabel!"
 
         val batch = db.batch()
         val now = Timestamp.now()

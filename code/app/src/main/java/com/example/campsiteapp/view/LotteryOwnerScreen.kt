@@ -63,12 +63,18 @@ class LotteryOwnerScreen {
         profiles: List<User> = emptyList()
     ) {
         val context = LocalContext.current
-        val resolvedDeviceId = remember(deviceId, context) {
-            deviceId ?: Settings.Secure.getString(
-                context.contentResolver,
-                Settings.Secure.ANDROID_ID
-            ).orEmpty()
+
+        val resolvedDeviceId = remember(currentOwnerId, deviceId, context) {
+            when {
+                currentOwnerId.isNotBlank() -> currentOwnerId
+                !deviceId.isNullOrBlank() -> deviceId
+                else -> Settings.Secure.getString(
+                    context.contentResolver,
+                    Settings.Secure.ANDROID_ID
+                ).orEmpty()
+            }
         }
+
         val notificationRepo = remember { NotificationRepository() }
         val campsiteNames = campsites.associate { it.id to it.name }
         val profilesById = profiles.associateBy { it.deviceId }
