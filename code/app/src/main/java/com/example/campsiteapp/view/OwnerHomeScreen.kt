@@ -143,6 +143,7 @@ fun OwnerHomeScreen(
                     }
                 },
                 campsites = campsitesDatabase.campsites,
+                deviceId = deviceId,
                 currentOwnerId = deviceId,
                 profiles = profileDatabase.getProfiles(),
                 onCreateLottery = { lotteryController.createLottery(it) },
