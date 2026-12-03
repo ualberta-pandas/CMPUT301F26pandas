@@ -62,7 +62,7 @@ class OwnerActivity: ComponentActivity() {
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("Waiting for device ID... if this never goes away, fetchDeviceId() is returning nothing.")
+                        Text("Waiting for device ID...")
                     }
                 }
 

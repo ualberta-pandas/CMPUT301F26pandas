@@ -70,7 +70,7 @@ class CampsiteDetailsScreen : ComponentActivity() {
         setContent {
             val context = LocalContext.current
             val deviceId by produceState(initialValue = "") {
-                value = DeviceIDs(context).fetchDeviceId() ?: ""
+                value = DeviceIDs(context).fetchDeviceId() ?: DeviceIDs(context).registerDeviceId()
             }
             // Live list of this campsite's reviews (US 01.13.02).
             var reviews by remember { mutableStateOf(emptyList<CampsiteReview>()) }

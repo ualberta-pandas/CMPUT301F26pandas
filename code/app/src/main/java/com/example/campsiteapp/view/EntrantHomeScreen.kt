@@ -90,7 +90,7 @@ class EntrantHomeScreen : ComponentActivity() {
             CampsiteAppTheme {
                 val context = LocalContext.current
                 val deviceId by produceState(initialValue = "") {
-                    value = DeviceIDs(context).fetchDeviceId() ?: ""
+                    value = DeviceIDs(context).fetchDeviceId() ?: DeviceIDs(context).registerDeviceId()
                 }
 
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->

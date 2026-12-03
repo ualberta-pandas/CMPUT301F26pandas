@@ -956,7 +956,8 @@ class OwnerCampsiteController (
                                 color = Color.Black,
                                 shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
                             )
-                            .fillMaxWidth()
+                            .fillMaxWidth(),
+                        readOnly = true
                     )
 
                     Spacer(modifier = Modifier.height(10.dp))
