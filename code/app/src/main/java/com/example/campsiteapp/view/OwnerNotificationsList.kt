@@ -29,11 +29,15 @@ fun OwnerNotificationsList(deviceId: String) {
         val listener = FirebaseFirestore.getInstance()
             .collection("notifications")
             .whereEqualTo("sender", deviceId)
-            .orderBy("dateSent", Query.Direction.DESCENDING)
-            .addSnapshotListener { snap, _ ->
-                notifications = snap?.documents?.mapNotNull {
-                    it.toObject(NotificationItem::class.java)?.copy(id = it.id)
-                } ?: emptyList()
+            .addSnapshotListener { snap, error ->
+                if (error != null) {
+                    android.util.Log.e("OwnerNotifications", "Listen failed", error)
+                    return@addSnapshotListener
+                }
+                notifications = snap?.documents
+                    ?.mapNotNull { it.toObject(NotificationItem::class.java)?.copy(id = it.id) }
+                    ?.sortedByDescending { it.dateSent }
+                    ?: emptyList()
             }
         onDispose { listener.remove() }
     }
@@ -45,7 +49,7 @@ fun OwnerNotificationsList(deviceId: String) {
         items(notifications, key = { it.id }) { item ->
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
-                    Text("From: ${item.sender}", style = MaterialTheme.typography.titleSmall)
+                    Text("From: You", style = MaterialTheme.typography.titleSmall)
                     Text(item.description, style = MaterialTheme.typography.bodyMedium)
                     Text(
                         text = item.dateSent?.toDate()?.let {
