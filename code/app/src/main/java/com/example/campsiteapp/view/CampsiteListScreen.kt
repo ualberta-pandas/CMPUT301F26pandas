@@ -151,6 +151,33 @@ fun CampsiteListView(
 
         Spacer(modifier = Modifier.height(8.dp))
 
+        Row() {
+
+            BasicTextField(
+                value = location,
+                onValueChange = { location = it },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { updateByUserSearch(filters) }),
+                textStyle = TextStyle(fontSize = 14.sp, color = Color.Black),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .border(1.dp, Color.LightGray, pill)
+                    .padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+                decorationBox = { innerTextField ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(modifier = Modifier.weight(1f)) {
+                            if (location.isEmpty()) {
+                                Text("campsite location", color = Color.Gray, fontSize = 14.sp)
+                            }
+                            innerTextField()
+                        }
+                    }
+                }
+            )
+        }
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -176,33 +203,6 @@ fun CampsiteListView(
 
         }
 
-        Row() {
-
-            BasicTextField(
-                value = location,
-                onValueChange = { location = it },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { updateByUserSearch(filters) }),
-                textStyle = TextStyle(fontSize = 14.sp, color = Color.Black),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .border(1.dp, Color.LightGray, pill)
-                    .padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
-                decorationBox = { innerTextField ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(modifier = Modifier.weight(1f)) {
-                            if (location.isEmpty()) {
-                                Text("campsite location", color = Color.Gray, fontSize = 14.sp)
-                            }
-                            innerTextField()
-                        }
-
-                    }
-                }
-            )
-        }
 
         Spacer(modifier = Modifier.height(15.dp))
 
