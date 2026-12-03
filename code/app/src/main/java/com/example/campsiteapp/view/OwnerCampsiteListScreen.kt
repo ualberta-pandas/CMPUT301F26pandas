@@ -44,12 +44,16 @@ import com.example.campsiteapp.controller.OwnerCampsiteController
 import com.example.campsiteapp.data.DeviceIDs
 import com.example.campsiteapp.model.Campsite
 import com.example.campsiteapp.model.Reservation
+import com.example.campsiteapp.model.ReservationDatabase
 import com.example.campsiteapp.model.ReservationStatus
 
 @RequiresApi(Build.VERSION_CODES.O)
 class OwnerCampsiteListScreen {
 
     val ownerController = OwnerCampsiteController()
+    val allReservations = ReservationDatabase().reservations
+
+
 
     @Composable
     fun CampsitesList(
@@ -58,6 +62,7 @@ class OwnerCampsiteListScreen {
         onEditCampsite: (Campsite, Campsite) -> Unit,
         reservations: List<Reservation> = emptyList()
     ) {
+
 
 
 
@@ -83,6 +88,18 @@ class OwnerCampsiteListScreen {
                     .testTag("campsiteList")
             ) {
                 itemsIndexed(campsites) { index, campsite ->
+
+                    val bookedCount = remember(campsite.id, allReservations) {
+                        allReservations.count {
+                            (it.campsiteId == campsite.id || it.campsite.id == campsite.id) &&
+                                    it.status == ReservationStatus.ACCEPTED
+                        }
+                    }
+                    val availableSlots = (campsite.occupancy - bookedCount).coerceAtLeast(0.0)
+                    val isAvailable = availableSlots > 0
+                    val statusText = if (isAvailable) "Available" else "Full"
+                    val statusColor = if (isAvailable) Color(0xFF4CAF50) else Color(0xFFE53935)
+
                     Spacer(modifier = Modifier.height(30.dp))
                     Row(
                         modifier = Modifier
@@ -126,21 +143,25 @@ class OwnerCampsiteListScreen {
                             )
 
                             Text(
-                                text = campsite.status,
-                                modifier = Modifier
-                                    .testTag("campsiteStatus_$index")
-                                    .background(Color.Green)
-                                    .border(
-                                        width = 1.dp,
-                                        color = Color.Green,
-                                        shape = RoundedCornerShape(size = 20.dp)
-                                    )
+                                text = if (isAvailable) {
+                                    "$availableSlots / ${campsite.occupancy} slots"
+                                } else {
+                                    "0 / ${campsite.occupancy} slots (Full)"
+                                },
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.testTag("campsiteOccupancy_$index")
                             )
 
                             Text(
-                                text = "# Slots available",
-                                modifier = Modifier.testTag("campsiteSlots_$index")
+                                text = statusText,
+                                color = Color.White,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier
+                                    .testTag("campsiteStatus_$index")
+                                    .background(statusColor, shape = RoundedCornerShape(20.dp))
+                                    .padding(horizontal = 10.dp, vertical = 4.dp)
                             )
+
                         }
 
                         Spacer(modifier = Modifier.width(80.dp))
@@ -202,9 +223,9 @@ class OwnerCampsiteListScreen {
                         usePlatformDefaultWidth = false
                     )
                 ) {
-                    val bookedForSite = remember(selectedCampsite, reservations) {
+                    val bookedForSite = remember(selectedCampsite, allReservations) {
                         val siteId = selectedCampsite?.id.orEmpty()
-                        reservations.filter {
+                        allReservations.filter {
                             (it.campsiteId == siteId || it.campsite.id == siteId) &&
                                     it.status == ReservationStatus.ACCEPTED
                         }
