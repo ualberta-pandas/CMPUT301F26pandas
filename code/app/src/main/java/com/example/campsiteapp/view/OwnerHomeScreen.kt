@@ -51,6 +51,7 @@ import com.example.campsiteapp.data.LotteryDatabase
 import com.example.campsiteapp.data.ProfileDatabase
 import com.example.campsiteapp.model.Owner
 import com.example.campsiteapp.model.ReservationDatabase
+import com.example.campsiteapp.model.User
 
 
 @RequiresApi(Build.VERSION_CODES.O)
@@ -92,7 +93,7 @@ fun OwnerHomeScreen(
                   style = MaterialTheme.typography.titleLarge,
                   fontWeight = FontWeight.Bold
               )
-              NotificationBellButton(deviceId)
+              NotificationBellButton(deviceId, profiles = profileDatabase.getProfiles())
           }
 
         SecondaryTabRow(
@@ -160,7 +161,7 @@ fun OwnerHomeScreen(
 
 
 @Composable
-fun NotificationBellButton(deviceId: String) {
+fun NotificationBellButton(deviceId: String, profiles: List<User> = emptyList()) {
     var showDialog by remember { mutableStateOf(false) }
 
     IconButton(onClick = { showDialog = true }) {
@@ -177,7 +178,7 @@ fun NotificationBellButton(deviceId: String) {
             text = {
                 // Constrain height so the LazyColumn scrolls cleanly inside the dialog
                 Surface(modifier = Modifier.heightIn(max = 400.dp)) {
-                    OwnerNotificationsList(deviceId = deviceId)
+                    OwnerNotificationsList(deviceId = deviceId, profiles = profiles)
                 }
             },
             confirmButton = {
